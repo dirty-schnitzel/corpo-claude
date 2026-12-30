@@ -4,7 +4,9 @@ It changes nothing. The codes, for the skills that call this:
 
   not-set-up             there is no .claude/corpo.json
   config-broken          .claude/corpo.json has a fault; the default is used in place of each faulty setting
+  remote-missing         there is no remote of the name that corpo.json gives, and there is one of another name
   shared-branch-missing  the branch that corpo.json calls shared exists neither here nor on the remote
+  main-branch-missing    the same for the branch that corpo.json calls the main one
   section-missing        CLAUDE.md lacks the section between <!-- corpo:start --> and <!-- corpo:end -->, or does not
                          import @HANDOFF.md
   claude-md-over-limit   CLAUDE.md has more lines than `limits.claude_md_lines`
@@ -35,9 +37,9 @@ from typing import List, NamedTuple, Optional
 
 from . import globs, overlap
 from .blocks import TICKED, is_plan_file, looks_finished
-from .config import FILE
+from .config import FILE, why_not
 from .gather import count, some, when
-from .gitio import folder_key, read_text
+from .gitio import folder_key, private_copy, read_text
 from .markdown import fenced
 from .project import Document, Project
 
@@ -69,13 +71,27 @@ def manager(d: Document) -> str:
 def setup_faults(p: Project) -> List[Fault]:
     s, out = p.settings, []
     if not s.source:
-        where = f" (the branch `{s.elsewhere[0]}` has one that is not merged yet)" if s.elsewhere else ""
-        return [Fault("not-set-up", "fault", FILE, f"This project is not set up for corpo: there is no {FILE}{where}.",
-                      "Merge that branch into the shared branch." if s.elsewhere else "Set the project up.", SETUP)]
+        fix = ("Merge that branch into the shared branch." if s.unmerged else
+               "Work in a folder on the branch that is yours." if s.rivals else
+               "Ask whose setup that is; the setup session makes one of your own beside it." if s.colleagues else
+               "Set the project up.")
+        return [Fault("not-set-up", "fault", FILE, " ".join(
+            [f"This project is not set up for corpo: there is no {FILE}.", *(f"({line})" for line in why_not(s))]),
+            fix, SETUP)]
     for error in s.errors:
         out.append(Fault("config-broken", "fault", FILE, f"{s.source}: {error}.",
                          "Correct that setting; until then its default is used.", SETUP))
-    if not p.shared_ref:
+    remotes, known = p.git.lines("remote"), {ref.branch for ref in p.refs}
+    if remotes and not p.has_remote:
+        known = {ref.branch for ref in p.git.branches()}
+        out.append(Fault("remote-missing", "fault", p.remote, f"There is no remote `{p.remote}`, but {some(remotes)}: "
+                         "nothing is fetched from there or compared with it.",
+                         f'Correct "remote" in {FILE}, or rename the remote.', SETUP))
+    if p.settings["main_branch"] not in known | {p.shared}:
+        out.append(Fault("main-branch-missing", "fault", p.settings["main_branch"], "The main branch "
+                         f"`{p.settings['main_branch']}` exists neither here nor on `{p.remote}`.",
+                         f'Correct "main_branch" in {FILE}.', SETUP))
+    if p.shared not in known:
         out.append(Fault("shared-branch-missing", "fault", p.shared,
                          f"The shared branch `{p.shared}` exists neither here nor on `{p.remote}`.",
                          f'Create the branch, or correct "shared_branch" in {FILE}.', SETUP))
@@ -84,11 +100,14 @@ def setup_faults(p: Project) -> List[Fault]:
 
 def project_text(p: Project, name: str):
     """(text, where it was read) of a file every session shares: from this folder when the project is set up in it,
-    because the change may not be committed yet, else from the shared branch."""
+    because the change may not be committed yet, else from the shared branch, else the main checkout's private one, which
+    Claude Code also loads in the worktrees below it."""
     path = os.path.join(p.top, *name.split("/"))
     if p.settings.here and os.path.isfile(path):
         return read_text(path), "in this folder"
-    return p.shared_text(name), f"on `{p.shared_label}`"
+    branch, text = p.shared_copy(name)
+    private = private_copy(p.git, name) if text is None else None
+    return (read_text(private), "in the main folder, where git does not hold it,") if private else (text, f"on `{branch}`")
 
 
 def claude_md_faults(p: Project) -> List[Fault]:
@@ -126,7 +145,8 @@ def without_code(text: str) -> str:
 
 
 def handoff_faults(p: Project) -> List[Fault]:
-    text, where = p.shared_text("HANDOFF.md"), f"on `{p.shared_label}`"
+    branch, text = p.shared_copy("HANDOFF.md")
+    where = f"on `{branch}`"
     if text is None:
         text, where = project_text(p, "HANDOFF.md")
     if text is None:

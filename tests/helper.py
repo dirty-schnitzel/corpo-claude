@@ -139,8 +139,10 @@ def document(topic, what, lines, fields, leave_out, extra):
 
 
 def set_up(repo, settings=None, ago=0, **files):
-    """The first commit of a project that is set up for corpo."""
+    """The first commit of a project that is set up for corpo. It has a main branch, as every project has."""
     start = {".claude/corpo.json": json.dumps(settings) if settings else SETTINGS, "CLAUDE.md": CLAUDE_MD,
              "HANDOFF.md": HANDOFF}
     start.update(files)
     repo.commit("Set up", start, ago=ago)
+    if not repo.git("branch", "--list", "main"):
+        repo.git("branch", "main")

@@ -111,6 +111,23 @@ class Gather(helper.Case):
         self.assertIn("1 line (limit 150), 9 characters", said)             # characters, not the 11 bytes
         self.assertIn("THIS FOLDER'S COPY DIFFERS", said)
 
+    def test_the_newest_handoff_counts_pushed_or_not(self):
+        repo = helper.Repo(self.tmp / "p").with_origin()
+        helper.set_up(repo, ago=5 * DAY)
+        repo.git("push", "--quiet", "origin", "dev")
+        repo.commit("Newer", {"HANDOFF.md": "# Newer\n"}, ago=3 * DAY)
+        side = repo.worktree("side", "side", "origin/dev")
+        said = self.corpo("gather", cwd=repo.folder)
+        self.assertIn("compared with as `origin/dev`. Here it is 1 commit ahead, not pushed.", said)
+        self.assertIn("HANDOFF.md on `dev`: 1 line", said)
+        self.assertIn("this folder has the same copy", said)
+        self.assertIn("THIS FOLDER'S COPY DIFFERS: read `git show dev:HANDOFF.md`", self.corpo("gather", cwd=side.folder))
+        side.commit("Another session's", {"HANDOFF.md": "# The newest\n"}, ago=DAY)
+        side.git("push", "--quiet", "origin", "side:dev")
+        said = self.corpo("gather", cwd=repo.folder)                # both went on: the copy that was changed last
+        self.assertIn("1 commit ahead, not pushed, and 1 behind.", said)
+        self.assertIn("read `git show origin/dev:HANDOFF.md`", said)
+
     def test_after_a_merge_the_newer_of_two_homes_counts(self):
         repo = helper.Repo(self.tmp / "p")
         helper.set_up(repo, ago=5 * DAY, **{"PLAN-a.md": helper.plan("a", "a", Now="ON THE SIDE BRANCH")})

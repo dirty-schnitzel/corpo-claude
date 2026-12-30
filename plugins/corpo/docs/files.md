@@ -17,7 +17,10 @@ searched. When one file holds all three, it grows until nobody can read it.
 | `docs/prompts/<topic>-plan.md` | the brief for a planner; deleted when the plan is written | you, `/corpo:init` or an area's manager | the planner | shared | none |
 | `HISTORY.md` | finished work, word for word, the newest at the end | `/corpo:handoff`, the director | nobody whole; it is searched | shared | none |
 | `.claude/corpo.json` | the settings | `/corpo:init`, or you | the `corpo` command, for all sessions | every branch | |
-| `.claude/settings.json` | Claude Code's own settings; corpo has three permissions in it | `/corpo:init`, if you agree | Claude Code | every branch | |
+| `.claude/settings.json` | Claude Code's own settings; corpo has two permissions in it | `/corpo:init`, if you agree | Claude Code | every branch | |
+
+If you keep one of the last two or `CLAUDE.md` out of git, `/corpo:init` never commits a file of that name, because a merge would
+overwrite yours: its part goes into your own file (`CLAUDE.md`) or into `.claude/settings.local.json`.
 
 A plan is copied into every branch made while it exists, so there are old copies. The one that counts is on the branch that
 its **Home** line names; `corpo gather` finds it and says which copies are older.
@@ -45,7 +48,7 @@ Every key may be left out; then the default holds. `corpo config` prints what ho
 |---|---|---|
 | `version` | `1` | the version of this file's format |
 | `shared_branch` | `"dev"` | the branch where finished work of all plans meets, and where `HANDOFF.md` lives |
-| `main_branch` | `"main"` | the branch that only you merge into |
+| `main_branch` | `"main"` | the branch that only you merge into; in a team the team's branch |
 | `remote` | `"origin"` | the name of the git remote. Without a remote nothing is pushed or fetched |
 | `worktrees` | `true` | each plan gets a folder of its own under `.claude/worktrees/`; `false`: everything happens in one folder, one session at a time |
 | `reports` | `"docs/plans"` | the folder for reports of closed steps |
@@ -63,15 +66,25 @@ Every key may be left out; then the default holds. `corpo config` prints what ho
 The last two do not switch a running session: a session's model is chosen when it starts. They are what the skills write into
 the lines that they give you to type.
 
-A folder whose branch has no `corpo.json` yet uses the shared branch's.
+A folder whose branch has no `corpo.json` uses the one that lies in the project's main folder without being in git, else the
+shared branch's: `<name>` when it is a branch of yours here, or a fetched branch called dev, develop, main, master or trunk. Any
+other fetched branch with a `corpo.json`, such as `ab/dev`, is taken for a colleague's: the project then counts as not set up for
+you, and `corpo config` names the branch. When the file has a fault, all skills change nothing until it is corrected.
 
 ## The git rules
-These are the defaults. A project's own rules win; `/corpo:init` writes them into the section of `CLAUDE.md`.
-- **You merge into the main branch.** No session commits to it.
+These are the defaults of a project that is set up. A project's own rules win; `/corpo:init` writes them into the section of
+`CLAUDE.md`. **In a project that is not set up nobody agreed to them:** `/corpo:handoff` then writes and commits nothing, and the
+planner, manager and executor ask once which branch is the base and whether they may commit and push on side branches.
+- **You merge into the main branch.** No session commits to it. In a team whose members each have a shared branch of their own,
+  the code reaches the team's branch by a pull request that takes over the code commits alone (`git cherry-pick`).
 - **Finished work meets on the shared branch.** A plan's branch is merged there when the plan is done, on your word.
 - **Sessions work on side branches,** and commit and push there without asking once the tests are green.
-- **Documents alone go straight to the shared branch:** `HANDOFF.md`, `HISTORY.md`, areas, briefs. The exception is a plan: it is
-  committed on its own branch, alone.
+- **Documents alone go straight to the shared branch:** `HANDOFF.md`, `HISTORY.md`, areas, briefs. The exceptions stay on their own
+  branch: a plan, and the log of a round while it is open.
+- **Your unpushed commits stay yours.** When the shared branch has commits here that were not pushed, a session changes its
+  documents in a temporary folder made from the remote's copy, and does not push or rebase yours.
+- **Before a worktree is removed** the session names what git ignores in it, such as an `.env`: `git worktree remove` deletes
+  that without a word.
 - **Files are added by name,** never with `git add -A`, because another session may have work in the same folder.
 - **Nobody switches the branch of a folder in which another session may work,** and nobody forces a push.
 - **One writer for each thing:** the manager the block, the director the rows in `HANDOFF.md`, the executor its report. Two

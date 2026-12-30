@@ -10,9 +10,11 @@ prints each known fault with a code, the fix, and the session that makes the fix
 ### The setup
 | Code | What it means, and how it comes about | The fix | By |
 |---|---|---|---|
-| `not-set-up` | There is no `.claude/corpo.json` here or on the shared branch. Either the project was never set up, or the setup is on a branch that is not merged yet; then the message names the branch | Set it up, or merge that branch into the shared branch | init, or you |
-| `config-broken` | `.claude/corpo.json` has a fault: a missing comma, an unknown key, a wrong value. The default is used in place of each faulty setting, so the wrong branch or folder may be in use | Correct what the message names; `files.md` lists the keys | init, or you |
+| `not-set-up` | There is no `.claude/corpo.json` here or on the shared branch. Either the project was never set up, or the message names a branch that has one: your setup, not merged yet; a colleague's on a fetched branch; or several that each call themselves the shared branch | Set it up, or merge your setup's branch. A colleague's setup is theirs: init makes one of your own. If the named branch is yours, from another computer: `git switch <branch>` | init, or you |
+| `config-broken` | `.claude/corpo.json` has a fault: a missing comma, an unknown key, a wrong value. The default is used in place of each faulty setting, so the wrong branch or folder may be in use, and every session changes nothing until it is corrected | Correct what the message names; `files.md` lists the keys | init, or you |
 | `shared-branch-missing` | The branch that the settings call shared exists neither here nor on the remote: never created, renamed, or misspelt | Create it, or correct `shared_branch` | init |
+| `main-branch-missing` | The same for the branch that the settings call the main one, for example `main` where the project has `master` | Correct `main_branch` | init, or you |
+| `remote-missing` | The settings name a git remote (`origin` when they name none) that does not exist here, and there is one of another name. Nothing is fetched from it or compared with it | Correct `remote`, or rename the remote: `git remote rename <old> <new>` | init, or you |
 | `section-missing` | `CLAUDE.md` lacks the text between `<!-- corpo:start -->` and `<!-- corpo:end -->`, or the line `@HANDOFF.md`. Sessions then do not know the rules, or start without the present state. It also happens when the line stands in a code block, where Claude Code does not follow it | Write the section again; the line stands alone, outside code marks | init |
 | `claude-md-over-limit` | `CLAUDE.md` has more than 200 lines. Every session loads all of it, and follows a long file less well | Move what only some files need into `.claude/rules/<part>.md` with `paths:`; delete what the code already says | init, or you |
 
@@ -61,14 +63,28 @@ Then start a fresh director. If the state is right in one branch and wrong in an
 branch counts.
 
 ### A push was rejected
-Somebody pushed first. Claude fetches, puts its commit on top (`git rebase <remote>/<branch>`), reads the changed file again and
-pushes. Never force it. If the server does not allow pushing to the shared branch at all, the change goes to a branch
-`docs-<what>` and you merge it.
+Somebody pushed first. Claude fetches, puts its commit on top (with a rebase in its temporary folder, with a merge in a folder of
+yours), reads the changed file again and pushes. Never force it. If the server does not allow pushing to the shared branch at
+all, the change goes to a branch `docs-<what>` and you merge it. For good: `/corpo:init` again, and ask for a shared branch of
+your own that is not protected.
+
+### `HANDOFF.md` is old in a new session
+A session loads the copy of the branch that its folder is on. Bring the folder to the shared branch, for example
+`git switch dev` and `git pull --ff-only origin dev`, and start again; `/corpo:handoff` ends with these lines. Without
+switching: "read `git show origin/dev:HANDOFF.md`".
+
+### A colleague uses corpo in the same repository
+Their setup lies on their own branch, such as `ab/dev`, and does not hold for you: `corpo config` names it and says "not set up".
+Run `/corpo:init`: it makes a shared branch of your own beside theirs. In a project that is not set up for you no session
+follows this plugin's git rules: `/corpo:handoff` shows its text and commits nothing, the other roles ask first.
 
 ### Claude asks for permission at every `corpo` command
-Allow it once for the project: `/corpo:init` offers to write `Bash(corpo *)`, `PowerShell(corpo *)` and `Skill(corpo:help)` into
-`permissions.allow` of `.claude/settings.json`. Without that, only the turn in which you typed a `/corpo:` command runs them
-without a question. The third entry is for Claude opening the help by itself.
+Allow it once for the project: `/corpo:init` offers to write `Bash(corpo *)` and `Skill(corpo:help)` into `permissions.allow` of
+`.claude/settings.json`. Without that, only the turn in which you typed a `/corpo:` command runs them without a question. The
+second entry is for Claude opening the help by itself.
+
+On a Windows without Git for Windows, Claude has only its PowerShell tool, and then asks each time: a rule for PowerShell is left
+out on purpose, because it can break that tool altogether (next section). Installing Git for Windows ends the questions.
 
 ### Every session offers the setup
 The plugin has one hook that runs when you open a session in a git project that is not set up. It offers `/corpo:init` at most
@@ -89,16 +105,23 @@ Install Python from <https://www.python.org/downloads/> and open a new terminal.
 Microsoft Store that only prints a message; corpo notices that and looks further. Nothing else has to be installed.
 
 ### Windows: "Command contains malformed syntax ... The command line is too long"
-Claude's PowerShell tool may answer this to a command as short as `corpo config`. The fault is in how Claude Code checks its
-permission rules for PowerShell on some computers (seen with Claude Code 2.1.358 and the PowerShell 7 of the Microsoft
-Store), and other programs are refused in the same way. Claude usually goes on with its Bash tool by itself; if not, tell it to.
-Without Git for Windows there is no Bash tool: then answer Claude Code's question for each command, or install it.
+Claude's PowerShell tool may answer this to every command, even one as short as `corpo config`. It happens on some computers (seen
+with Claude Code 2.1.358 and the PowerShell 7 of the Microsoft Store) as soon as one permission rule for PowerShell has a
+wildcard, such as `PowerShell(git *)`. This plugin sets no such rule. Look for one in `permissions.allow` of your
+`~/.claude/settings.json` and of the project's `.claude/settings.json` and `.claude/settings.local.json`, take it out, and start a
+new session. Until then Claude can use its Bash tool: it usually does so by itself; if not, tell it to.
 
 ### Commands with the names `/manager` or `/director` do something else
 A project or another plugin has a skill of the same name. This plugin's are always `/corpo:manager`, `/corpo:director` and so on.
 
 ## The plugin itself
 In a terminal, not in a session:
+
+**Install, when `--marketplace` is an unknown option.** The one line of the README needs Claude Code 2.1.292 or newer
+(`claude --version`; `claude update`). An older one takes two:
+
+    claude plugin marketplace add dirty-schnitzel/corpo-claude
+    claude plugin install corpo@corpo-claude
 
 **Update:**
 
@@ -117,13 +140,13 @@ settings ever changes, it says so.
 If you installed it with `--scope project` or `--scope local`, add the same words to the first line. What can stay
 behind is `corpo/offers.json` in your Claude Code folder, with your answers to the setup's offer. Your project keeps its files; they are plain text and git holds them. To take the workflow out of a project
 as well, delete the section between the two `corpo` markers in `CLAUDE.md`, `.claude/corpo.json`, and in `.claude/settings.json`
-the permissions with `corpo` in them (and `corpo@corpo-claude`, if it stands there). Plans, areas, `HANDOFF.md` and `HISTORY.md` stay
+the permissions with `corpo` in them (and `corpo@corpo-claude`, if it stands there); look into `.claude/settings.local.json` too. Plans, areas, `HANDOFF.md` and `HISTORY.md` stay
 readable without the plugin.
 
 ## Known not to work
 - **Several people sharing one `HANDOFF.md`.** The page says what one person's sessions do and what waits for that person. Two
-  people would overwrite each other's state. In a team, each person uses a shared branch of their own, such as `<initials>/dev`;
-  `/corpo:init` proposes that. A setup for a whole team is not solved in this version.
+  people would overwrite each other's state. In a team, each person uses a shared branch of their own, such as `<initials>/dev`,
+  and hands code to the team by pull requests; `/corpo:init` proposes that. A setup for a whole team is not solved in this version.
 - **Two computers without a remote.** The state travels by git. `corpo gather` sees only what was pushed and fetched, and it cannot
   see the folders of another computer.
 - **A model or effort chosen by a skill.** A session keeps the model it was started with. Use the whole line that the skills

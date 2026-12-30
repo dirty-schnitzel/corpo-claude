@@ -79,6 +79,73 @@ class Command(helper.Case):
         self.assertIn("not set up", said)
         self.assertIn("the branch setup has one", said)
 
+    def team(self):
+        """A bare `origin` whose `main` has no setup, a colleague's clone with `ab/dev` set up and pushed, and mine."""
+        theirs = helper.Repo(self.tmp / "theirs", branch="main").with_origin()
+        theirs.commit("First", {"a.txt": "a"})
+        theirs.git("checkout", "--quiet", "-b", "ab/dev")
+        helper.set_up(theirs, {"shared_branch": "ab/dev"})
+        theirs.git("checkout", "--quiet", "-b", "ab-plan")
+        theirs.git("push", "--quiet", "origin", "main", "ab/dev", "ab-plan")
+        theirs.git("clone", "--quiet", "--branch", "main", str(self.tmp / "origin.git"), str(self.tmp / "mine"))
+        return helper.Repo(self.tmp / "mine", make=False)
+
+    def found(self, repo):
+        return json.loads(self.corpo("config", "--json", cwd=repo.folder))["source"]
+
+    def test_a_colleagues_own_shared_branch_is_not_my_setup(self):
+        mine = self.team()
+        said = self.corpo("config", cwd=mine.folder)
+        self.assertIn("not set up", said)
+        self.assertIn("a colleague may have a setup on the branch origin/ab/dev", said)
+        self.assertNotIn("ab-plan", said)
+        self.assertRegex(said, r'shared_branch +"dev"')
+        self.assertIn("a colleague may have", self.corpo("check", "--no-fetch", cwd=mine.folder))
+        self.assertIn("A colleague may have", self.corpo("gather", "--no-fetch", cwd=mine.folder))
+        mine.git("branch", "ab/dev", "origin/ab/dev")               # it was mine, from my other computer
+        self.assertIn("ab/dev", self.found(mine))
+
+    def test_my_own_setup_beside_a_colleagues(self):
+        mine = self.team()
+        mine.git("config", "user.name", "tester")
+        mine.git("config", "user.email", "tester@example.com")
+        mine.git("checkout", "--quiet", "-b", "cd/dev")
+        helper.set_up(mine, {"shared_branch": "cd/dev"})
+        mine.git("checkout", "--quiet", "main")
+        self.assertIn("on the branch cd/dev", self.found(mine))
+
+    def test_two_shared_branches_that_differ_are_named_and_not_used(self):
+        repo = helper.Repo(self.tmp / "p", branch="main")
+        repo.commit("First")
+        for name in ("one", "two"):
+            repo.git("checkout", "--quiet", "-b", name, "main")
+            helper.set_up(repo, {"shared_branch": name})
+        repo.git("checkout", "--quiet", "main")
+        said = self.corpo("config", cwd=repo.folder)
+        self.assertIn("not set up", said)
+        self.assertRegex(said, "the branches (one, two|two, one) each have one")
+
+    def test_the_newest_copy_of_the_shared_branch_counts(self):
+        repo = helper.Repo(self.tmp / "p").with_origin()
+        helper.set_up(repo)
+        repo.git("push", "--quiet", "origin", "dev")
+        repo.commit("Not pushed", {".claude/corpo.json": '{"history": "NEW.md"}'})
+        repo.git("checkout", "--quiet", "main")
+        repo.git("reset", "--quiet", "--hard", repo.git("commit-tree", "-m", "empty", repo.git("mktree")))
+        self.assertIn('"NEW.md"', self.corpo("config", cwd=repo.folder))
+        repo.git("push", "--quiet", "origin", "dev")
+        repo.git("branch", "--quiet", "-f", "dev", "dev~1")
+        self.assertIn('"NEW.md"', self.corpo("config", cwd=repo.folder))
+
+    def test_a_setup_that_git_does_not_hold_is_found_from_every_worktree(self):
+        repo = helper.Repo(self.tmp / "p", branch="main")
+        repo.commit("First", {".gitignore": ".claude/\n"})
+        repo.write(**{".claude/corpo.json": '{"shared_branch": "main", "history": "MINE.md"}'})
+        side = repo.worktree("side", "side")
+        said = self.corpo("config", cwd=side.folder)
+        self.assertIn("in the project's main folder, where git does not hold it", said)
+        self.assertIn('"MINE.md"', said)
+
     def test_outside_a_repository_one_sentence_and_exit_code_2(self):
         for command in ("config", "gather", "check", "stats"):
             said = self.corpo(command, cwd=self.tmp, code=2)

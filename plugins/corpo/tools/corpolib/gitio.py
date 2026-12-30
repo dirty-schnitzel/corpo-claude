@@ -67,6 +67,10 @@ class Git:
                 found[name] = None
         return found
 
+    def newer(self, local: str, remote: str) -> str:
+        """Of a branch and its fetched copy the one that holds all of the other; the local one when neither does."""
+        return remote if self.run("merge-base", "--is-ancestor", local, remote).returncode == 0 else local
+
     def branches(self) -> List[Ref]:
         """Every local branch and every fetched copy of a remote's branch, the latest commit first."""
         found = []
@@ -88,6 +92,21 @@ def top_folder(folder) -> str:
     if not top:
         raise CannotRun("this folder is not inside a git repository's checkout")
     return top
+
+
+def main_folder(git: Git) -> Optional[str]:
+    """The repository's main checkout, which git lists before the worktrees; None when the repository is bare."""
+    first = (git.out("worktree", "list", "--porcelain") or "").split("\n\n")[0].split("\n")
+    return first[0][len("worktree "):] if first[0].startswith("worktree ") and "bare" not in first else None
+
+
+def private_copy(git: Git, name: str) -> Optional[str]:
+    """The path of a file that lies in the main checkout and is not in git there; None when there is none."""
+    top = main_folder(git)
+    path = os.path.join(top, *name.split("/")) if top else ""
+    if not os.path.isfile(path) or Git(top).run("ls-files", "--error-unmatch", "--", name).returncode == 0:
+        return None
+    return path
 
 
 def read_text(path) -> str:

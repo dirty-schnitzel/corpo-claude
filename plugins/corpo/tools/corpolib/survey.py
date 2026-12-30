@@ -18,7 +18,7 @@ from typing import Dict, List, NamedTuple
 
 from .config import FILE
 from .gather import count
-from .gitio import Git, read_text, top_folder
+from .gitio import Git, main_folder, read_text, top_folder
 
 BOT = re.compile(r"\[bot\]|\bbot$|^dependabot|^renovate|^github-actions", re.I)
 TAKEN_BACK = re.compile(r"\brevert(s|ed|ing)?\b|\broll(ed)? ?back\b|\bback(ed)? out\b", re.I)
@@ -162,11 +162,12 @@ def agent_files(git: Git, top: str, files: List[str]) -> List[str]:
         modes[name] = facts.split(" ")[0]
     lines = ["", "## Files for Claude and other agents, and the state of the work"]
     names = [name for name in files if AGENT_FILES.search(name)]
-    private = [name for name in ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "HANDOFF.md",
-                                 ".claude/settings.json", ".claude/settings.local.json", FILE)
-               if name not in modes and os.path.isfile(os.path.join(top, *name.split("/")))]
+    main = main_folder(git) or top
+    private = [name for name in Git(main).lines(
+        "ls-files", "--others", "--", "CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "HANDOFF.md",
+        "HISTORY.md", ".claude/rules", ".claude/settings.json", ".claude/settings.local.json", FILE) if name not in modes]
     for name in names[:25] + private:
-        path = os.path.join(top, *name.split("/"))
+        path = os.path.join(main if name in private else top, *name.split("/"))
         if modes.get(name) == "120000":
             target = git.objects([f"HEAD:{name}"])[f"HEAD:{name}"] or b"?"
             note = f"a symbolic link to {target.decode('utf-8', 'replace').strip()}"
@@ -177,10 +178,14 @@ def agent_files(git: Git, top: str, files: List[str]) -> List[str]:
         lines.append(f"  and {len(names) - 25:,} more")
     if len(lines) == 2:
         lines.append("  none")
+    if private:
+        lines.append("Private, in the user's main folder only: a setup must not commit a file of that name, because the merge "
+                     "or a switch of branches would overwrite theirs")
     ignored = [name for name in ("CLAUDE.md", "HANDOFF.md", FILE, ".claude/settings.json", ".claude/rules/a.md")
-               if name not in modes and git.run("check-ignore", "--quiet", name).returncode == 0]
+               if name not in modes and name not in private and git.run("check-ignore", "--quiet", name).returncode == 0]
     if ignored:
-        lines.append(f"Ignored by git, so a setup must add them with `git add -f`: {', '.join(ignored)}")
+        lines.append(f"Ignored by git and not there: a setup must name each in its proposal and add it with `git add -f`: "
+                     f"{', '.join(ignored)}")
     if git.run("check-ignore", "--quiet", ".claude/worktrees/x").returncode != 0:
         lines.append("`.claude/worktrees/` is not ignored yet.")
     return lines

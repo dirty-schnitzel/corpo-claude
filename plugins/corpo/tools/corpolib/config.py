@@ -1,8 +1,10 @@
 """The project's settings: `.claude/corpo.json` with the defaults filled in.
 
-The file is looked for in the current checkout first. A checkout that has none (an old branch, a worktree made
-before the setup was merged) gets the copy of the shared branch, the branch where finished work of every plan
-meets. A broken file never stops a tool: what is wrong is told in plain words, and the default stands in for it.
+The file is looked for in the current checkout first, then in the main checkout, when git does not hold it there (a
+setup that somebody keeps to themselves). Else a checkout that has none (an old branch, a worktree made before the setup
+was merged) gets the copy of the shared branch, the branch where finished work of every plan meets. A shared branch of
+somebody else's does not count: see `shared_copies`. A broken file never stops a tool: what is wrong is told in plain
+words, and the default stands in for it.
 """
 from __future__ import annotations
 
@@ -10,9 +12,9 @@ import argparse
 import copy
 import json
 import os
-from typing import List, NamedTuple, Optional
+from typing import Dict, List, NamedTuple, Optional
 
-from .gitio import CannotRun, Git, as_text, top_folder
+from .gitio import CannotRun, Git, Ref, as_text, private_copy, top_folder
 
 FILE = ".claude/corpo.json"
 DEFAULTS = {
@@ -46,7 +48,10 @@ class Settings(NamedTuple):
     errors: List[str]           # what is wrong with the file, one plain sentence each
     own: dict                   # the valid part of the file itself
     here: bool                  # the file is in this checkout, not read from another branch
-    elsewhere: List[str]        # branches that have a file although the shared branch has none
+    # The rest is filled only when no file counts, which is when `source` is None:
+    unmerged: List[str] = []    # local branches with a file that has not reached the shared branch it names
+    colleagues: List[str] = []  # fetched branches with a file: a setup that is probably somebody else's
+    rivals: List[str] = []      # two or more branches that could each be the shared one, so that none was used
 
     def __getitem__(self, key):
         return self.values[key]
@@ -123,33 +128,92 @@ def on_branches(git: Git):
     return [(ref, held[f"{ref.full}:{FILE}"]) for ref in refs if held[f"{ref.full}:{FILE}"] is not None]
 
 
+class Copy(NamedTuple):
+    """A corpo.json on a branch."""
+    ref: Ref
+    values: dict
+    own: dict
+    errors: List[str]
+
+
+def shown(ref: Ref) -> str:
+    return f"{ref.remote}/{ref.branch}" if ref.remote else ref.branch
+
+
+def shared_copies(git: Git) -> Settings:
+    """The settings of a checkout that has no file itself, from the branches.
+
+    The shared branch's name is written in the file we look for, so a copy counts when it lies on the branch that it
+    names. (Is that very line broken, a usual name of such a branch does instead.) It must also be this user's branch: a
+    local one, or a fetched one whose name says that everybody shares it. In a team each person may have a shared branch of
+    their own, and a fetched `<initials>/dev` is most likely a colleague's.
+    """
+    hits = [Copy(ref, *parse(as_text(data))) for ref, data in on_branches(git)]
+    if not hits:
+        return Settings(copy.deepcopy(DEFAULTS), None, [], {}, False)
+    local, remotes = {ref.branch for ref in git.branches() if not ref.remote}, git.lines("remote")
+    named: Dict[str, List[Copy]] = {}
+    usual: Dict[str, List[Copy]] = {}
+    others: List[Copy] = []
+    for hit in hits:
+        branch, remote = hit.ref.branch, hit.ref.remote
+        foreign = remote and branch not in local and (
+            branch not in USUAL_SHARED or (remote != hit.values["remote"] and len(remotes) > 1))
+        if not foreign and hit.values["shared_branch"] == branch:
+            named.setdefault(branch, []).append(hit)
+        elif not foreign and branch in USUAL_SHARED and "shared_branch" not in hit.own:
+            usual.setdefault(branch, []).append(hit)
+        else:
+            others.append(hit)
+
+    newest = []
+    for found in (named or usual).values():
+        here = next((hit for hit in found if not hit.ref.remote), None)
+        there = next((hit for hit in found if hit.ref.remote), None)
+        newest.append(here or there if not (here and there) else
+                      there if git.newer(here.ref.full, there.ref.full) == there.ref.full else here)
+    if newest and all((hit.own, hit.errors) == (newest[0].own, newest[0].errors) for hit in newest):
+        ref, values, own, errors = newest[0]
+        return Settings(values, f"{FILE} on the branch {shown(ref)} (this checkout has none)", errors, own, False)
+    if newest:
+        return Settings(copy.deepcopy(DEFAULTS), None, [], {}, False, rivals=[shown(hit.ref) for hit in newest])
+    # Every branch made from a colleague's shared branch has their file too: only the shared one is named.
+    far = [hit for hit in others if hit.ref.remote]
+    far = [hit for hit in far if hit.ref.branch == hit.values["shared_branch"]] or far
+    theirs = {hit.ref.branch for hit in far}
+    near = [hit for hit in others if not hit.ref.remote and hit.values["shared_branch"] not in theirs]
+    mine = {hit.ref.branch for hit in near}
+    far = [hit for hit in far if hit.ref.branch not in mine]
+    return Settings(copy.deepcopy(DEFAULTS), None, [], {}, False, unmerged=[shown(hit.ref) for hit in near],
+                    colleagues=[shown(hit.ref) for hit in far])
+
+
 def load(folder) -> Settings:
     """The settings that hold in `folder`. Works outside git too: then only the folder itself is looked in."""
     try:
         top, git = top_folder(folder), Git(folder)
     except CannotRun:
         top, git = str(folder), None
-    path = os.path.join(top, *FILE.split("/"))
-    if os.path.isfile(path):
+    path, here = os.path.join(top, *FILE.split("/")), True
+    if not os.path.isfile(path):
+        path, here = private_copy(git, FILE) if git else None, False
+    if path:
         with open(path, "rb") as f:
             values, own, errors = parse(as_text(f.read()))
-        return Settings(values, f"{FILE} in this checkout", errors, own, True, [])
-    hits = on_branches(git) if git else []
-    # The shared branch's name is written in the file we look for: a copy counts when it lies on the branch that it
-    # names itself. A copy with a fault in that very line can only be recognised by a usual name of such a branch.
-    ranked = []
-    for ref, data in hits:
-        values, own, errors = parse(as_text(data))
-        names_itself = values["shared_branch"] == ref.branch and "shared_branch" in own
-        usual = USUAL_SHARED.index(ref.branch) if ref.branch in USUAL_SHARED else None
-        if names_itself or (usual is not None and "shared_branch" not in own):
-            ranked.append((not names_itself, usual if usual is not None else 99, ref.remote is None,
-                           ref, values, own, errors))
-    if ranked:
-        _, _, _, ref, values, own, errors = min(ranked, key=lambda r: r[:3])
-        shown = f"{ref.remote}/{ref.branch}" if ref.remote else ref.branch
-        return Settings(values, f"{FILE} on the branch {shown} (this checkout has none)", errors, own, False, [])
-    return Settings(copy.deepcopy(DEFAULTS), None, [], {}, False, list(dict.fromkeys(r.branch for r, _ in hits)))
+        where = "in this checkout" if here else "in the project's main folder, where git does not hold it"
+        return Settings(values, f"{FILE} {where}", errors, own, here)
+    return shared_copies(git) if git else Settings(copy.deepcopy(DEFAULTS), None, [], {}, False)
+
+
+def why_not(s: Settings) -> List[str]:
+    """What there is although no file counts, one sentence each."""
+    lines = [f"the branch {name} has one that has not reached the shared branch" for name in s.unmerged[:5]]
+    lines += [f"a colleague may have a setup on the branch {name}: it does not count here, unless you switch to that "
+              "branch because it is yours" for name in s.colleagues[:5]]
+    if s.rivals:
+        lines.append(f"the branches {', '.join(s.rivals)} each have one and call themselves the shared branch, so none "
+                     "is used: work in a folder on the right one, or delete the other")
+    return lines
 
 
 def rows(values: dict, own: dict, before: str = ""):
@@ -174,13 +238,15 @@ def main(argv) -> int:
     if s.source:
         print(f"From {s.source}:")
     else:
-        print(f"This project is not set up: there is no {FILE}. These are the defaults (/corpo:init sets it up):")
-        for branch in s.elsewhere:
-            print(f"  (the branch {branch} has one that has not reached the shared branch)")
+        print(f"This project is not set up: there is no {FILE}. Nobody agreed to these defaults here (/corpo:init sets "
+              "it up):")
+        for line in why_not(s):
+            print(f"  ({line})")
     for key, value, note in rows(s.values, s.own):
         print(f"  {key:<27} {value:<14} {note}".rstrip())
     for error in s.errors:
         print(f"FAULT in {FILE}: {error}")
     if s.errors:
-        print("The default is used in place of each faulty setting.")
+        print("The default stands in for each faulty setting, so a branch or folder above may be the wrong one: change "
+              "nothing in this project until the file is corrected.")
     return 1 if s.errors else 0

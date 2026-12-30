@@ -15,6 +15,7 @@ from typing import List
 
 from . import overlap
 from .blocks import looks_finished
+from .config import why_not
 from .gitio import read_text
 from .project import Copy, Document, Project, Worktree
 
@@ -39,31 +40,40 @@ def top_lines(p: Project) -> List[str]:
     if p.fetch_failed:
         lines.append(f"WARNING: `git fetch {p.remote}` failed: what is said about {p.remote} may be old.")
     if not p.has_remote:
-        lines.append(f"There is no remote named `{p.remote}`: only this computer's branches are compared.")
+        others = p.git.lines("remote")
+        lines.append(f"There is no remote named `{p.remote}`" + (f" (there is {some(others)})" if others else "")
+                     + ": only this computer's branches are compared.")
     if not p.settings.source:
-        lines.append("This project is not set up for corpo (no .claude/corpo.json): the default settings are used.")
+        lines.append("This project is not set up for corpo (no .claude/corpo.json): the default settings are used, and "
+                     "nobody agreed to them here.")
+        lines += [line[0].upper() + line[1:] + "." for line in why_not(p.settings)]
     lines += [f"WARNING: .claude/corpo.json: {error}." for error in p.settings.errors]
+    if p.settings.errors:
+        lines.append("Until that file is corrected a branch or folder named below may be the wrong one: change nothing.")
     if p.shared_ref:
-        lines.append(f"The shared branch is `{p.shared}`, read from `{p.shared_label}`.")
+        ahead, behind = p.shared_counts()
+        lines.append(f"The shared branch is `{p.shared}`, compared with as `{p.shared_label}`."
+                     + (f" Here it is {count(ahead, 'commit')} ahead, not pushed" + (
+                         f", and {behind} behind" if behind else "") + "." if ahead else ""))
     else:
         lines.append(f"The shared branch `{p.shared}` does not exist: nothing can be compared with it.")
     return lines + [handoff_line(p)]
 
 
 def handoff_line(p: Project) -> str:
-    text, limits = p.shared_text("HANDOFF.md"), p.settings["limits"]
+    (branch, text), limits = p.shared_copy("HANDOFF.md"), p.settings["limits"]
     here = os.path.join(p.top, "HANDOFF.md")
     mine = read_text(here) if os.path.isfile(here) else None
     if text is None:
-        return f"HANDOFF.md: there is none on `{p.shared_label}`" + (
+        return f"HANDOFF.md: there is none on `{branch}`" + (
             ", but this folder has one." if mine is not None else ".")
     size, lines = len(text), len(text.splitlines())
     over = " OVER THE LIMIT" if lines > limits["handoff_lines"] or size > limits["handoff_chars"] else ""
-    stamp = p.git.number("log", "-1", "--format=%ct", p.shared_ref, "--", "HANDOFF.md")
+    stamp = p.git.number("log", "-1", "--format=%ct", branch, "--", "HANDOFF.md")
     state = ("this folder has the same copy" if mine == text else
              "THIS FOLDER HAS NO COPY" if mine is None else
-             f"THIS FOLDER'S COPY DIFFERS: read `git show {p.shared_label}:HANDOFF.md`")
-    return (f"HANDOFF.md on `{p.shared_label}`: {count(lines, 'line')} (limit {limits['handoff_lines']:,}), "
+             f"THIS FOLDER'S COPY DIFFERS: read `git show {branch}:HANDOFF.md`")
+    return (f"HANDOFF.md on `{branch}`: {count(lines, 'line')} (limit {limits['handoff_lines']:,}), "
             f"{count(size, 'character')} (limit {limits['handoff_chars']:,}){over}, last changed "
             f"{when(stamp) if stamp else 'never committed'}; {state}.")
 

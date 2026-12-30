@@ -56,6 +56,34 @@ class Check(helper.Case):
     def test_shared_branch_missing(self):
         self.assertFault(self.project({"shared_branch": "next"}), "shared-branch-missing", "`next`")
 
+    def test_main_branch_missing(self):
+        self.assertFault(self.project({"main_branch": "master"}), "main-branch-missing", "`master`", "/corpo:init")
+        fresh = helper.Repo(self.tmp / "trunk only", branch="trunk")
+        helper.set_up(fresh, {"shared_branch": "trunk", "main_branch": "trunk"})
+        self.assertEqual(self.codes(fresh), [])
+
+    def test_remote_missing(self):
+        repo = self.project().with_origin()
+        repo.git("push", "--quiet", "origin", "dev")
+        self.assertEqual(self.codes(repo), [])
+        repo.git("remote", "rename", "origin", "github")
+        self.assertFault(repo, "remote-missing", "no remote `origin`, but `github`", "/corpo:init")
+        repo.git("checkout", "--quiet", "main")
+        repo.git("branch", "--quiet", "-D", "dev")
+        self.assertFault(repo, "remote-missing", "no remote `origin`")      # one cause, one fault
+        self.assertIn("(there is `github`)", self.corpo("gather", cwd=repo.folder))
+
+    def test_a_claude_md_that_its_owner_keeps_out_of_git(self):
+        repo = self.project()
+        repo.git("rm", "--quiet", "--cached", "CLAUDE.md")
+        repo.commit("Private", {".gitignore": "CLAUDE.md\n"})
+        side = repo.worktree("side", "side")
+        self.assertEqual(self.codes(repo), [])
+        self.assertEqual(self.codes(side), [])
+        repo.write(**{"CLAUDE.md": "# Mine\n"})
+        self.assertEqual(self.codes(side), ["section-missing"] * 2)
+        self.assertIn("in the main folder, where git does not hold it", self.found[0]["message"])
+
     def test_section_missing(self):
         repo = self.project(**{"CLAUDE.md": "# The project\n@HANDOFF.md\n"})
         self.assertFault(repo, "section-missing", "lacks the workflow's section", "/corpo:init")

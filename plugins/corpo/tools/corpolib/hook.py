@@ -7,7 +7,8 @@ the hook's JSON answer, or nothing. It stays silent when
     CLAUDE_CODE_ENTRYPOINT is set and not "cli" (`claude -p`, an editor, an SDK);
     CORPO_HOOK_TEST=1 lifts the second rule, so that the offer can be tried with `claude -p`;
   - the folder is not in a git repository;
-  - the project is set up: any branch, local or fetched, or this folder has a .claude/corpo.json;
+  - the project is set up: `corpo config` finds settings, or a local branch has a .claude/corpo.json that is not merged.
+    One that lies only on a fetched branch, such as `ab/dev`, is a colleague's and does not count;
   - the user answered "never" here, or was already asked here today;
   - anything at all goes wrong, a damaged state file included: a hook must not disturb a session.
 
@@ -30,7 +31,7 @@ import sys
 import tempfile
 from typing import List, NamedTuple, Optional
 
-from .config import FILE, on_branches
+from .config import load
 from .gitio import CannotRun, Git, config_folder, folder_key
 
 NAME = "offers.json"
@@ -50,7 +51,8 @@ def repository(folder) -> Optional[Repository]:
 
 
 def is_set_up(repo: Repository) -> bool:
-    return os.path.isfile(os.path.join(repo.top, *FILE.split("/"))) or bool(on_branches(Git(repo.top)))
+    settings = load(repo.top)
+    return bool(settings.source or settings.unmerged or settings.rivals)
 
 
 # ---- what was answered

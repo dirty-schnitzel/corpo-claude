@@ -98,6 +98,22 @@ class Hook(helper.Case):
         self.assertIn("is set up", self.command("status"))
         self.assertFalse(self.state.exists())
 
+    def test_a_colleagues_setup_or_an_unfinished_own_one(self):
+        repo = self.repo.with_origin()
+        repo.commit("First")
+        repo.git("checkout", "--quiet", "-b", "ab/dev")
+        helper.set_up(repo, {"shared_branch": "ab/dev"})
+        repo.git("push", "--quiet", "origin", "ab/dev")
+        repo.git("checkout", "--quiet", "main")
+        self.assertIsNone(self.start())                             # the branch is here: it is mine
+        repo.git("branch", "--quiet", "-D", "ab/dev")
+        self.assertIsNotNone(self.start())                          # only fetched: a colleague's
+        self.command("reset", "--data", self.data)
+        repo.git("checkout", "--quiet", "-b", "corpo-setup")
+        helper.set_up(repo)
+        repo.git("checkout", "--quiet", "main")
+        self.assertIsNone(self.start())                             # my setup, not merged yet
+
     def test_a_damaged_state_or_input_never_disturbs(self):
         self.data.mkdir()
         for text in ("{", "[]", '{"repositories": 5}', '{"repositories": {"x": 1}}', "\udcff".encode("utf-8", "surrogateescape")):

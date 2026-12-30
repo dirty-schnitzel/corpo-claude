@@ -44,7 +44,16 @@ class Survey(helper.Case):
     def test_the_files_for_agents(self):
         repo = self.repo
         repo.commit("First", {"AGENTS.md": "a\nb\n", ".gitignore": ".claude/*\n", "docs/PLAN-x.md": "x\n", "b.py": "1"})
-        self.assertIn("so a setup must add them with `git add -f`: .claude/corpo.json", self.corpo("survey", cwd=repo.folder))
+        self.assertIn("add it with `git add -f`: .claude/corpo.json, .claude/settings.json,",
+                      self.corpo("survey", cwd=repo.folder))
+        repo.write(**{".claude/settings.json": "{}\n", ".claude/rules/api.md": "x\n"})
+        tree = repo.worktree("tree", "tree")
+        for folder in (repo.folder, tree.folder):               # never to be forced: the merge would destroy it
+            out = self.corpo("survey", cwd=folder)
+            self.assertIn(".claude/settings.json: 1 line, NOT TRACKED by git", out)
+            self.assertIn(".claude/rules/api.md: 1 line, NOT TRACKED by git", out)
+            self.assertIn("a setup must not commit a file of that name", out)
+            self.assertIn("add it with `git add -f`: .claude/corpo.json, .claude/rules/a.md", out)
         repo.write(**{"to": "AGENTS.md"})                   # a link, as git keeps it, also where links cannot be made
         repo.git("update-index", "--add", "--cacheinfo", f"120000,{repo.git('hash-object', '-w', 'to')},CLAUDE.md")
         repo.git("commit", "--quiet", "-m", "Link")

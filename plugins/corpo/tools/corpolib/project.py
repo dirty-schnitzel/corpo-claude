@@ -11,7 +11,7 @@ import datetime
 import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, NamedTuple, Optional
+from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from . import blocks, config
 from .gitio import Git, Ref, as_text, folder_key, read_text, top_folder
@@ -112,7 +112,8 @@ class Project:
         self.worktrees = self._worktrees()
         self.here = next((w for w in self.worktrees if folder_key(w.folder) == folder_key(self.top)), None)
         self.shared = self.settings["shared_branch"]
-        # What has been pushed is what the other sessions see, so the remote's copy of the shared branch comes first.
+        # Branches are compared with what has been pushed, so the remote's copy comes first. A file of the shared branch
+        # is read by `shared_copy` instead: from the copy that is the newest, pushed or not.
         self.shared_ref = next((full for full in (f"refs/remotes/{self.remote}/{self.shared}",
                                                   f"refs/heads/{self.shared}") if full in self.by_full), None)
         self._documents: Optional[List[Document]] = None
@@ -163,18 +164,37 @@ class Project:
         """The newest state of a branch: the remote's copy when it holds all of the local one, else the local one."""
         local, remote = f"refs/heads/{branch}", f"refs/remotes/{self.remote}/{branch}"
         if local in self.by_full and remote in self.by_full:
-            if self.by_full[local].sha == self.by_full[remote].sha:
-                return local
-            return remote if self.git.run("merge-base", "--is-ancestor", local, remote).returncode == 0 else local
+            return local if self.by_full[local].sha == self.by_full[remote].sha else self.git.newer(local, remote)
         return local if local in self.by_full else remote if remote in self.by_full else None
 
+    def shared_counts(self) -> Tuple[int, int]:
+        """(commits of the shared branch here that were not pushed, commits on the remote that are not here)."""
+        local, remote = f"refs/heads/{self.shared}", f"refs/remotes/{self.remote}/{self.shared}"
+        if local not in self.by_full or remote not in self.by_full:
+            return 0, 0
+        counts = (self.git.out("rev-list", "--left-right", "--count", f"{local}...{remote}") or "0 0").split()
+        return int(counts[0]), int(counts[1])
+
+    def shared_copy(self, path: str) -> Tuple[str, Optional[str]]:
+        """(branch, text) of a file on the shared branch, from its newest state: here or on the remote. Did both go on,
+        it is the copy that was changed last."""
+        refs = [ref for ref in (f"refs/heads/{self.shared}", f"refs/remotes/{self.remote}/{self.shared}")
+                if ref in self.by_full]
+        if not refs:
+            return self.shared, None
+        held = self.git.objects(f"{ref}:{path}" for ref in refs)
+        best = refs[-1]
+        if len(refs) == 2 and held[f"{refs[0]}:{path}"] != held[f"{refs[1]}:{path}"]:
+            ahead, behind = self.shared_counts()
+            if ahead and behind:
+                best = max(refs, key=lambda ref: self.git.number("log", "-1", "--format=%ct", ref, "--", path) or 0)
+            elif ahead:
+                best = refs[0]
+        data = held[f"{best}:{path}"]
+        return best.replace("refs/heads/", "", 1).replace("refs/remotes/", "", 1), None if data is None else as_text(data)
+
     def shared_text(self, path: str) -> Optional[str]:
-        """A file as it stands on the shared branch."""
-        if not self.shared_ref:
-            return None
-        name = f"{self.shared_ref}:{path}"
-        data = self.git.objects([name])[name]
-        return None if data is None else as_text(data)
+        return self.shared_copy(path)[1]
 
     def documents(self) -> List[Document]:
         """Every plan and area, plans first, each with the copy that counts."""
