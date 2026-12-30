@@ -18,8 +18,10 @@ higher level ('#' lines inside a code block are not headings); any other start n
 What it guarantees: the bytes moved are the bytes written (their sha256 is in the report's header and in the stub;
 --verify checks it later); every other byte of the plan stays, mixed line endings included; an existing report is never
 overwritten; a range that is not exactly one refuses and writes nothing. It works on bytes and never decodes the moved
-text. Run it on the branch that holds the plan's live copy, while no executor is writing to the plan; start with
---dry-run and read the first and last line it prints.
+text. Only a PLAN-*.md or AREA-*.md of this repository's worktrees is read, and the report is a .md file in the same
+worktree, outside .git and .claude, because Claude may run this command without a question. Run it on the branch that holds the plan's live copy, while no executor is writing to the plan; start with
+--dry-run and read the first and last line it prints, and the line that stays next: when that still belongs to the
+report, a heading inside the report has ended the range too early.
 
 Exit codes: 0 moved, or verified; 1 the verified report was changed; 2 refused, nothing was written.
 """
@@ -35,6 +37,8 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import config
+from .blocks import is_plan_file
+from .gitio import Git, folder_key
 from .markdown import headings
 
 MARK = b"<!-- moved text below, word for word -->\n"
@@ -116,6 +120,7 @@ def file_step(plan, start: str, until: Optional[str], target, title: str, *, tod
     result = {"lines": b - a, "bytes": len(moved), "sha256": sha, "from_line": a + 1, "until_line": b + 1,
               "first": _text(lines[a]), "last": _text(lines[b - 1]),
               "stays": _text(lines[b]) if b < len(lines) else "(the end of the file)",
+              "partly": until is None and _cut_short(lines, heads, a, b, title),
               "plan_bytes": (len(raw), len(new_plan)), "target": str(target)}
     if dry_run:
         return result
@@ -128,6 +133,41 @@ def file_step(plan, start: str, until: Optional[str], target, title: str, *, tod
         raise FilingError(f"writing failed ({e.strerror}): {e.filename}; compare the plan and {target} before "
                           "trying again") from None
     return result
+
+
+def _cut_short(lines: List[bytes], heads: dict, a: int, b: int, title: str) -> bool:
+    """Whether the range from the heading at `a` ended at `b` on a heading that still belongs to the same step. It can be
+    told when the heading above `a` opens with the title, as `### Step 1: ...` does for "Step 1": it is then the step's."""
+    above = next((i for i in sorted(heads, reverse=True) if i < a and heads[i] < heads[a]), None)
+    if above is None or b not in heads or heads[b] <= heads[above]:
+        return False
+    return bool(re.match(re.escape(title.strip()) + r"\b", _text(lines[above]).lstrip("#").strip(), re.I))
+
+
+def check_place(plan, target=None) -> None:
+    """Refuses a source that is no plan or area of this repository, and a target that is no page beside it."""
+    if not is_plan_file(Path(os.path.realpath(plan)).name):
+        raise FilingError(f"{plan} is not named PLAN-<topic>.md or AREA-<topic>.md: only the report of a plan or an area "
+                          "is moved")
+    tops = {}
+    for line in Git(os.getcwd()).lines("worktree", "list", "--porcelain"):
+        if line.startswith("worktree "):
+            tops[Path(folder_key(line[len("worktree "):]))] = line
+
+    def home(path):
+        """The innermost worktree that holds the path: worktrees lie inside the main checkout."""
+        parents = Path(folder_key(path)).parents
+        return next((parent for parent in parents if parent in tops), None)
+    top = home(plan)
+    if not top:
+        raise FilingError(f"{plan} is in no worktree of this repository")
+    if target is None:
+        return
+    inside = Path(folder_key(target))
+    if (inside.suffix.lower() != ".md" or home(target) != top
+            or inside.relative_to(top).parts[0].lower() in (".git", ".claude")):
+        raise FilingError(f"{target}: the report must be a .md file in the worktree of {Path(plan).name}, outside .git and "
+                          ".claude")
 
 
 def plain(data: bytes) -> bytes:
@@ -197,7 +237,9 @@ def main(argv) -> int:
     if not (args.plan and args.start and args.title):
         ap.error("a move needs the plan, --from and --title")
     try:
+        check_place(args.plan)
         target = args.to or default_target(args.plan, args.title)
+        check_place(args.plan, target)
         r = file_step(args.plan, args.start, args.until, target, args.title, dry_run=args.dry_run)
     except FilingError as e:
         print(f"refused: {e}", file=sys.stderr)
@@ -207,5 +249,9 @@ def main(argv) -> int:
     print(f"  first moved: {r['first'][:110]}")
     print(f"  last moved:  {r['last'][:110]}")
     print(f"  stays next:  {r['stays'][:110]}")
+    if r["partly"]:
+        print("  WARNING: what stays next is a heading of the same step, so the report is "
+              f"{'only partly moved' if not args.dry_run else 'longer than what would be moved'}. Name the first line "
+              "that stays with --until" + (", or make the headings inside the report bold text." if args.dry_run else "."))
     print(f"  the plan: {r['plan_bytes'][0]:,} -> {r['plan_bytes'][1]:,} bytes")
     return 0

@@ -106,6 +106,7 @@ class FileStep(helper.Case):
         self.assertIn("CHANGED", self.corpo("file-step", "--verify", self.out, cwd=self.tmp, code=1))
 
     def test_the_command_files_by_the_project_settings_when_no_target_is_given(self):
+        helper.Repo(self.tmp / "p").git("init", "--quiet", str(self.tmp))
         (self.tmp / ".claude").mkdir()
         (self.tmp / ".claude" / "corpo.json").write_text('{"reports": "notes/done"}', encoding="utf-8")
         args = ("file-step", "PLAN-x.md", "--from", "## Step 1", "--title", "Step 1: the \u00c4rger (a)")
@@ -115,6 +116,44 @@ class FileStep(helper.Case):
         self.assertTrue((self.tmp / "notes" / "done" / "x" / "step-1-the-\u00e4rger-a.md").is_file())
         self.assertIn("refused: ", self.corpo("file-step", "PLAN-x.md", "--from", "## Step 9", "--title", "t",
                                               cwd=self.tmp, code=2))
+
+    def test_the_command_touches_only_plans_and_areas_of_this_repository(self):
+        """Claude may run it without a question, so it must not be a way to rewrite any file."""
+        repo = helper.Repo(self.tmp / "p")
+        repo.commit("First", {"PLAN-x.md": PLAN, "README.md": PLAN})
+        repo.git("worktree", "add", "--quiet", "-b", "side", str(repo.folder / ".claude" / "worktrees" / "side"))
+        side, args = repo.folder / ".claude" / "worktrees" / "side", ("--from", "## Step 1", "--title", "t")
+        for source, target, why in [
+                ("README.md", "out.md", "is not named PLAN-"),
+                (self.plan, "out.md", "in no worktree of this repository"),
+                ("PLAN-x.md", self.out, "in the worktree of PLAN-x.md"),
+                ("PLAN-x.md", "../out.md", "in the worktree of PLAN-x.md"),
+                ("PLAN-x.md", side / "out.md", "in the worktree of PLAN-x.md"),
+                ("PLAN-x.md", "out.py", "must be a .md file"),
+                ("PLAN-x.md", ".git/out.md", "outside .git and .claude"),
+                ("PLAN-x.md", ".claude/rules/out.md", "outside .git and .claude")]:
+            with self.subTest(source=source, target=target):
+                self.assertIn(why, self.corpo("file-step", source, *args, "--to", target, cwd=repo.folder, code=2))
+        self.assertEqual((repo.folder / "README.md").read_bytes(), PLAN)
+        self.assertEqual(sorted(path.name for path in repo.folder.iterdir()), [".claude", ".git", "PLAN-x.md", "README.md"])
+        self.corpo("file-step", side / "PLAN-x.md", *args, cwd=repo.folder)        # the manager files from the main folder
+        self.assertTrue((side / "docs" / "plans" / "x" / "t.md").is_file())
+
+    def test_a_report_with_headings_of_its_own_is_called_only_partly_moved(self):
+        repo = helper.Repo(self.tmp / "p")
+        warning = "WARNING: what stays next is a heading of the same step"
+        for number, (inside, warned) in enumerate([("#### The gate\nmet\n", True), ("**The gate**\nmet\n", False),
+                                                   ("##### The gate\nmet\n", False)]):
+            text = (f"# PLAN-{number}\n## Steps\n### Step 1: the index\ntext\n#### Step 1: report\nbuilt\n{inside}"
+                    "### Step 2: the rank\nmore\n")
+            repo.write(**{f"PLAN-{number}.md": text})
+            args = ("file-step", f"PLAN-{number}.md", "--from", "#### Step 1: report", "--title", "Step 1")
+            for more in (("--dry-run",), ()):
+                (self.assertIn if warned else self.assertNotIn)(warning, self.corpo(*args, *more, cwd=repo.folder))
+        # A whole step that is moved ends at the next step, which lies under the same heading.
+        repo.write(**{"PLAN-s.md": "# PLAN-s\n## Steps\n### Step 1: a\nx\n### Step 2: b\n"})
+        self.assertNotIn("WARNING", self.corpo("file-step", "PLAN-s.md", "--from", "### Step 1", "--title", "Step 1",
+                                               cwd=repo.folder))
 
     def test_an_area_is_filed_under_its_own_folder(self):
         self.assertEqual(fs.default_target(self.tmp / "AREA-login.md", "Round 3"),
