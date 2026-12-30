@@ -3,9 +3,9 @@ import re
 import unittest
 
 import helper
-from corpolib import blocks, show
+from corpolib import blocks, config, show
 
-TEXTS = {path: path.read_text(encoding="utf-8") for folder in ("skills", "agents", "templates")
+TEXTS = {path: path.read_text(encoding="utf-8") for folder in ("skills", "agents", "templates", "docs")
          for path in sorted((helper.PLUGIN / folder).rglob("*.md"))}
 
 
@@ -29,16 +29,25 @@ class Agreement(unittest.TestCase):
                 read = blocks.find(block, "AREA-x.md" if is_area else "PLAN-x.md")
                 self.assertEqual(tuple(read.fields), blocks.AREA_FIELDS if is_area else blocks.PLAN_FIELDS, path)
                 checked.append(path.name)
-        self.assertEqual(checked, [name for name in ("status-block-area.md", "status-block-plan.md") if name in checked])
-        self.assertIn("status-block-plan.md", checked)
+        self.assertEqual(checked, ["status-block-area.md", "status-block-plan.md"])
+
+    def test_the_plans_and_areas_of_the_example_have_a_faultless_block(self):
+        limit = config.DEFAULTS["limits"]["status_block_chars"]
+        examples = {path: text for path, text in TEXTS.items()
+                    if "docs" in path.relative_to(helper.PLUGIN).parts and blocks.is_plan_file(path.name)}
+        self.assertTrue(examples)
+        for path, text in examples.items():
+            block = blocks.find(text, path.name)
+            self.assertEqual(block.faults, [], path.name)
+            self.assertEqual(f"{'AREA' if block.is_area else 'PLAN'}-{block.topic}.md", path.name)
+            self.assertLess(len(block.text), limit, path.name)
 
     def test_every_file_and_command_that_a_text_names_exists(self):
         from corpo import COMMANDS
         known = set(show.files())
-        later = {"skills/manager/area.md"}
         for path, text in TEXTS.items():
             for name in re.findall(r"corpo show ([\w./-]+)", text):
-                self.assertTrue(name in known | later, f"{path.name} names {name}")
+                self.assertTrue(name in known, f"{path.name} names {name}")
             for command in re.findall(r"`corpo ([\w-]+)", text):
                 self.assertIn(command, COMMANDS, path.name)
 
