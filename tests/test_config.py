@@ -3,7 +3,7 @@ import json
 import unittest
 
 import helper
-from corpolib import config
+from corpolib import config, gitio
 
 
 class Parse(unittest.TestCase):
@@ -44,7 +44,8 @@ class Command(helper.Case):
         repo = helper.Repo(self.tmp / "p")
         self.assertIn("not set up", self.corpo("config", cwd=repo.folder))
         shown = json.loads(self.corpo("config", "--json", cwd=repo.folder))
-        self.assertEqual(shown, {"found": False, "source": None, "errors": [], "settings": config.DEFAULTS})
+        self.assertEqual((shown["found"], shown["source"], shown["errors"], shown["yours"]), (False, None, [], None))
+        self.assertEqual(shown["settings"], config.DEFAULTS)
 
     def test_the_file_is_found_from_a_folder_below(self):
         repo = helper.Repo(self.tmp / "p")
@@ -113,6 +114,132 @@ class Command(helper.Case):
         helper.set_up(mine, {"shared_branch": "cd/dev"})
         mine.git("checkout", "--quiet", "main")
         self.assertIn("on the branch cd/dev", self.found(mine))
+
+    def clone(self, *options, email="me@example.com", shared="dev", name="mine"):
+        """A clone of a repository in which Alice set `shared` up."""
+        if not (self.tmp / "origin.git").exists():
+            alice = helper.Repo(self.tmp / "alice", branch="main").with_origin()
+            alice.git("config", "user.name", "Alice")
+            alice.git("config", "user.email", "alice@example.com")
+            alice.commit("First", {"a.txt": "a"})
+            alice.git("checkout", "--quiet", "-b", shared)
+            helper.set_up(alice, {"shared_branch": shared})
+            alice.git("push", "--quiet", "origin", "main", shared)
+        repo = helper.Repo(self.tmp / name)
+        repo.git("remote", "add", "origin", str(self.tmp / "origin.git"))
+        repo.git("fetch", "--quiet", "origin")
+        repo.git("config", "user.name", "Me")
+        repo.git("config", "user.email", email)
+        repo.git("checkout", "--quiet", *(options or ("-b", "main", "origin/main")))
+        return repo
+
+    def whose(self, repo):
+        shown = json.loads(self.corpo("config", "--json", cwd=repo.folder))
+        self.assertTrue(shown["found"])
+        return shown["yours"], shown["written_by"]
+
+    def test_a_setup_that_a_clone_brought_along_is_a_colleagues(self):
+        mine = self.clone()
+        self.assertEqual(self.whose(mine), (False, ["Alice"]))
+        for command in ("config", "gather", "check"):
+            said = self.corpo(command, cwd=mine.folder)
+            self.assertIn("This setup was written by Alice, not by you", said, command)
+            self.assertIn("ask the user once", said, command)
+        self.assertIn("[setup-of-another] (note)", said)
+        mine.git("checkout", "--quiet", "-b", "dev", "origin/dev")
+        mine.commit("Not about the setup", {"b.txt": "b"})
+        self.assertEqual(self.whose(mine), (False, ["Alice"]))
+        mine.commit("Handoff", {"HANDOFF.md": "# Ours\n"})             # they said yes: from now on it is theirs too
+        mine.git("checkout", "--quiet", "main")
+        self.assertEqual(self.whose(mine), (True, []))
+        self.assertNotIn("WHOSE SETUP", self.corpo("config", cwd=mine.folder))
+
+    def test_a_colleagues_own_branch_that_came_into_this_clone(self):
+        on_a_branch_from_it = self.clone("-b", "fix", "origin/al/dev", shared="al/dev", name="one")
+        self.assertEqual(self.whose(on_a_branch_from_it), (False, ["Alice"]))
+        left_behind = self.clone(name="two")
+        left_behind.git("branch", "--quiet", "al/dev", "origin/al/dev")
+        self.assertEqual(self.whose(left_behind), (False, ["Alice"]))
+
+    def test_a_commit_on_a_side_branch_that_only_touches_the_files_changes_nothing(self):
+        mine = self.clone("-b", "fix", "origin/dev")
+        name = mine.folder / ".claude" / "corpo.json"
+        mine.commit("Line ends", {".claude/corpo.json": name.read_text("utf-8").replace("\n", "") + "\r\n",
+                                  "HANDOFF.md": helper.HANDOFF.replace("\n", "\r\n")})
+        self.assertEqual(self.whose(mine), (False, ["Alice"]))
+
+    def test_my_own_setup_in_another_clone_is_mine_whatever_the_case_of_the_address(self):
+        self.assertEqual(self.whose(self.clone(email="ALICE@Example.com")), (True, []))
+
+    def test_without_an_address_nothing_is_guessed(self):
+        repo = self.clone()
+        repo.git("config", "--unset", "user.email")
+        self.assertEqual(self.whose(repo), (None, ["Alice"]))
+        self.assertIn("Whether that is this user cannot be told", self.corpo("config", cwd=repo.folder))
+
+    def test_my_own_setup_wins_over_a_colleagues_dev(self):
+        mine = self.clone("-b", "corpo-setup", "origin/dev")
+        mine.write(**{".claude/corpo.json": '{"shared_branch": "me/dev"}'})
+        mine.git("branch", "me/dev", "origin/dev")
+        self.assertEqual(self.whose(mine), (False, ["Alice"]))          # not committed yet
+        mine.git("commit", "--quiet", "-am", "My setup")
+        self.assertEqual(self.whose(mine), (True, []))                  # not merged yet
+        mine.git("branch", "--quiet", "-f", "me/dev")
+        mine.git("checkout", "--quiet", "-b", "main", "origin/main")
+        self.assertIn("me/dev", self.found(mine))
+        self.assertEqual(self.whose(mine), (True, []))
+
+    def test_no_push_is_said_and_only_true_or_false(self):
+        repo = helper.Repo(self.tmp / "p")
+        helper.set_up(repo, {"push": False})
+        self.assertIn("NO PUSH", self.corpo("config", cwd=repo.folder))
+        repo.write(**{".claude/corpo.json": '{"push": "no"}'})
+        self.assertIn('"push" must be true/false', self.corpo("config", cwd=repo.folder, code=1))
+
+    def place(self, folder):
+        shown = json.loads(self.corpo("config", "--json", cwd=folder))
+        main = shown["main_folder"]
+        return main and gitio.same_folder(main, self.tmp / "p") or main, shown["layout_supported"]
+
+    def test_the_main_folder(self):
+        repo = helper.Repo(self.tmp / "p", branch="main")
+        repo.commit("First", {"src/a.txt": "a"})
+        side = repo.worktree("side", "side")
+        for folder in (repo.folder, repo.folder / "src", side.folder):
+            self.assertEqual(self.place(folder), (True, True))
+        self.assertIn("The main folder: ", self.corpo("config", cwd=side.folder))
+
+    def test_the_main_folder_of_a_submodule(self):
+        source = helper.Repo(self.tmp / "source", branch="main")
+        source.commit("First", {"a.txt": "a"})
+        outer = helper.Repo(self.tmp / "outer", branch="main")
+        outer.git("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", str(source.folder), "sub")
+        (outer.folder / "sub" / ".claude").mkdir()
+        (outer.folder / "sub" / ".claude" / "corpo.json").write_text('{"history": "MINE.md"}', "utf-8")
+        inner = helper.Repo(outer.folder / "sub", make=False)
+        side = inner.worktree("../side", "side")
+        for folder in (inner.folder, side.folder):
+            shown = json.loads(self.corpo("config", "--json", cwd=folder))
+            self.assertTrue(gitio.same_folder(shown["main_folder"], inner.folder), shown["main_folder"])
+            self.assertEqual((shown["layout_supported"], shown["settings"]["history"]), (True, "MINE.md"))
+        self.assertRegex(self.corpo("gather", "--no-fetch", cwd=side.folder), r"### `main` in `[^`]*outer/sub` \(the main")
+
+    def test_a_layout_that_is_not_supported_is_said(self):
+        apart = helper.Repo(self.tmp / "apart")
+        apart.git("init", "--quiet", "--separate-git-dir", str(self.tmp / "store"))
+        apart.commit("First", {"a.txt": "a"})
+        apart.write(**{".claude/settings.json": "{}\n"})
+        bare = self.tmp / "bare.git"
+        apart.git("clone", "--quiet", "--bare", str(apart.folder), str(bare))
+        apart.git("-C", str(bare), "worktree", "add", "--quiet", str(self.tmp / "tree"), "dev")
+        for folder in (apart.folder, apart.worktree("side", "side").folder, self.tmp / "tree"):
+            for command in ("config", "gather", "check", "survey"):
+                self.assertIn("this layout is not supported" if command != "check" else "[layout-unsupported]",
+                              self.corpo(command, cwd=folder), f"{command} in {folder}")
+        self.assertIn(".claude/settings.json: 1 line, NOT TRACKED by git", self.corpo("survey", cwd=apart.folder))
+        said = self.corpo("survey", cwd=self.tmp / "side")
+        self.assertIn("The user's main folder cannot be told from here", said)
+        self.assertNotIn("`store`", self.corpo("gather", "--no-fetch", cwd=apart.folder))
 
     def test_two_shared_branches_that_differ_are_named_and_not_used(self):
         repo = helper.Repo(self.tmp / "p", branch="main")

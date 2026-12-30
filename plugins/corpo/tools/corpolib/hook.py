@@ -12,7 +12,8 @@ the hook's JSON answer, or nothing. It stays silent when
   - the user answered "never" here, or was already asked here today;
   - anything at all goes wrong, a damaged state file included: a hook must not disturb a session.
 
-It never talks to the network. What was answered is kept in `offers.json` in the plugin's data folder, by repository
+It never talks to the network, also not in a partial clone, where git itself would fetch what is missing: what cannot be
+read then counts as absent. What was answered is kept in `offers.json` in the plugin's data folder, by repository
 (the folder of git's own data, which all worktrees of a repository share).
 
 `corpo hook never` stops the offer in this repository, `reset` forgets the answer, `status` tells what is kept. Claude's
@@ -190,6 +191,8 @@ def main(argv) -> int:
     ap.add_argument("--project", metavar="FOLDER", help="the project's folder (default: the current one)")
     args = ap.parse_args(argv)
     if args.what == "session-start":
+        # The second one is for a git older than 2.44, which does not know the first.
+        os.environ.update(GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none")
         try:
             out = session_start(sys.stdin.buffer.read().decode("utf-8-sig"), os.environ)
         except Exception:                               # the one place that hides every error, on purpose

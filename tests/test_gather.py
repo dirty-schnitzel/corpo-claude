@@ -194,5 +194,19 @@ class Gather(helper.Case):
         self.assertNotIn("the main checkout", said)
 
 
+class NoPush(helper.Case):
+    def test_a_project_that_does_not_push_is_compared_with_its_own_shared_branch(self):
+        repo = helper.Repo(self.tmp / "p").with_origin()
+        helper.set_up(repo, {"push": False})
+        repo.git("push", "--quiet", "origin", "dev")
+        repo.commit("Here only", {"HANDOFF.md": "# Newer\n"})
+        repo.worktree("side", "side")
+        out = self.corpo("gather", cwd=repo.folder)
+        self.assertIn("compared with as `dev`", out)
+        self.assertIn("commit and never push", out)
+        self.assertIn("nothing is pushed here | against dev: 0 ahead, 0 behind", out)
+        self.assertNotIn("not on origin", out)
+
+
 if __name__ == "__main__":
     unittest.main()

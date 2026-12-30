@@ -3,8 +3,9 @@
 The file is looked for in the current checkout first, then in the main checkout, when git does not hold it there (a
 setup that somebody keeps to themselves). Else a checkout that has none (an old branch, a worktree made before the setup
 was merged) gets the copy of the shared branch, the branch where finished work of every plan meets. A shared branch of
-somebody else's does not count: see `shared_copies`. A broken file never stops a tool: what is wrong is told in plain
-words, and the default stands in for it.
+somebody else's does not count: see `shared_copies`. Where the name of the branch cannot tell whose it is, the settings
+hold, and `author` says who wrote them. A broken file never stops a tool: what is wrong is told in plain words, and the
+default stands in for it.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import json
 import os
 from typing import Dict, List, NamedTuple, Optional
 
-from .gitio import CannotRun, Git, Ref, as_text, private_copy, top_folder
+from .gitio import UNSUPPORTED, CannotRun, Git, Ref, as_text, layout, private_copy, top_folder
 
 FILE = ".claude/corpo.json"
 DEFAULTS = {
@@ -22,6 +23,7 @@ DEFAULTS = {
     "shared_branch": "dev",
     "main_branch": "main",
     "remote": "origin",
+    "push": True,
     "worktrees": True,
     "reports": "docs/plans",
     "area_logs": "docs/areas",
@@ -172,6 +174,9 @@ def shared_copies(git: Git) -> Settings:
         there = next((hit for hit in found if hit.ref.remote), None)
         newest.append(here or there if not (here and there) else
                       there if git.newer(here.ref.full, there.ref.full) == there.ref.full else here)
+    if len(newest) > 1:                                 # a colleague's `dev` beside one of this user's own
+        own = [hit for hit in newest if wrote(git, [ref.full for ref in git.branches() if ref.branch == hit.ref.branch])]
+        newest = own if len(own) == 1 else newest
     if newest and all((hit.own, hit.errors) == (newest[0].own, newest[0].errors) for hit in newest):
         ref, values, own, errors = newest[0]
         return Settings(values, f"{FILE} on the branch {shown(ref)} (this checkout has none)", errors, own, False)
@@ -205,6 +210,49 @@ def load(folder) -> Settings:
     return shared_copies(git) if git else Settings(copy.deepcopy(DEFAULTS), None, [], {}, False)
 
 
+# ---- whose setup it is
+
+class Author(NamedTuple):
+    yours: Optional[bool]       # None when it cannot be told, or when nothing is committed yet
+    names: List[str]            # who else wrote it, the latest first
+    note: str                   # what to ask the user about it; "" when there is nothing to ask
+
+
+def wrote(git: Git, refs: List[str]) -> bool:
+    """Whether this user made one of the commits that changed the settings or HANDOFF.md there."""
+    email = git.out("config", "user.email")
+    return bool(email and refs and git.out("log", "-1", "--format=%H", "--no-mailmap", "--fixed-strings",
+                                           "--regexp-ignore-case", f"--author=<{email}>", *refs, "--", FILE, "HANDOFF.md"))
+
+
+def author(git: Git, s: Settings) -> Author:
+    """Whether the user of this computer wrote the setup that holds here. The branch's name does not tell: a clone brings
+    a colleague's `dev` along. So the history of the settings and of HANDOFF.md on the shared branch is asked, and this
+    folder's own branch as well when its settings are other ones: a setup that is not merged yet."""
+    if not s.source:
+        return Author(None, [], "")
+    shared = [ref.full for ref in git.branches()
+              if ref.branch == s.values["shared_branch"] and ref.remote in (None, s.values["remote"])]
+    held = git.objects(f"{ref}:{FILE}" for ref in ["HEAD", *shared])
+    given = {name: data and parse(as_text(data))[1] for name, data in held.items()}     # the text may differ, by line ends
+    mine = given.pop(f"HEAD:{FILE}")
+    refs = shared + (["HEAD"] if s.here and mine is not None and mine not in given.values() else [])
+    if not refs or wrote(git, refs):
+        return Author(True if refs else None, [], "")
+    who = {name: git.lines("log", "--format=%an", *refs, "--", name) for name in (FILE, "HANDOFF.md")}
+    names = list(dict.fromkeys(who[FILE] + who["HANDOFF.md"]))
+    if not names:
+        return Author(None, [], "")
+    what = "This setup" if who[FILE] else f"HANDOFF.md on the branch {s.values['shared_branch']}"
+    by = ", ".join(names[:3]) + (" and others" if len(names) > 3 else "")
+    ask = (f"Before anything is committed to the shared branch {s.values['shared_branch']}, ask the user once: work with this "
+           "setup and its HANDOFF.md, or make a setup of their own beside it (/corpo:init)?")
+    if not git.out("config", "user.email"):
+        return Author(None, names, f"{what} was written by {by}. Whether that is this user cannot be told: git knows no "
+                      f"address of theirs (git config user.email). {ask}")
+    return Author(False, names, f"{what} was written by {by}, not by you (nothing in its history has your git address). {ask}")
+
+
 def why_not(s: Settings) -> List[str]:
     """What there is although no file counts, one sentence each."""
     lines = [f"the branch {name} has one that has not reached the shared branch" for name in s.unmerged[:5]]
@@ -229,10 +277,12 @@ def main(argv) -> int:
                                  "with the defaults filled in. Exit code 1 when the file has a fault.")
     ap.add_argument("--json", action="store_true", help="print them as JSON: found, source, errors, settings")
     args = ap.parse_args(argv)
-    top_folder(os.getcwd())
-    s = load(os.getcwd())
+    git = Git(top_folder(os.getcwd()))
+    s, place = load(git.folder), layout(git)
+    by = author(git, s)
     if args.json:
-        print(json.dumps({"found": s.source is not None, "source": s.source, "errors": s.errors,
+        print(json.dumps({"found": s.source is not None, "source": s.source, "errors": s.errors, "yours": by.yours,
+                          "written_by": by.names, "main_folder": place.main, "layout_supported": place.supported,
                           "settings": s.values}, ensure_ascii=False, indent=2))
         return 1 if s.errors else 0
     if s.source:
@@ -244,6 +294,14 @@ def main(argv) -> int:
             print(f"  ({line})")
     for key, value, note in rows(s.values, s.own):
         print(f"  {key:<27} {value:<14} {note}".rstrip())
+    if place.main:
+        print(f"The main folder: {place.main}")
+    if not place.supported:
+        print(f"UNSUPPORTED: {UNSUPPORTED}.")
+    if by.note:
+        print(f"WHOSE SETUP: {by.note}")
+    if not s["push"]:
+        print("NO PUSH: \"push\" is false, so sessions commit and never push, whatever a skill says. Fetching is fine.")
     for error in s.errors:
         print(f"FAULT in {FILE}: {error}")
     if s.errors:

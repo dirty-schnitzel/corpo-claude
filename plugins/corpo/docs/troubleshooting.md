@@ -11,6 +11,8 @@ prints each known fault with a code, the fix, and the session that makes the fix
 | Code | What it means, and how it comes about | The fix | By |
 |---|---|---|---|
 | `not-set-up` | There is no `.claude/corpo.json` here or on the shared branch. Either the project was never set up, or the message names a branch that has one: your setup, not merged yet; a colleague's on a fetched branch; or several that each call themselves the shared branch | Set it up, or merge your setup's branch. A colleague's setup is theirs: init makes one of your own. If the named branch is yours, from another computer: `git switch <branch>` | init, or you |
+| `layout-unsupported` | Git's own data does not lie in the project's folder: a bare repository with worktrees, or `git init --separate-git-dir`. The worktrees cannot tell where the main folder is | Work in a plain `git clone`, or without corpo. A submodule works | you |
+| `setup-of-another` (a note) | The settings hold, but no commit with your git address changed them or `HANDOFF.md` on the shared branch: a colleague's setup that came with the clone | Answer when a session asks: work with it, or make one of your own. Your first commit to that branch ends the note | you, or init |
 | `config-broken` | `.claude/corpo.json` has a fault: a missing comma, an unknown key, a wrong value. The default is used in place of each faulty setting, so the wrong branch or folder may be in use, and every session changes nothing until it is corrected | Correct what the message names; `files.md` lists the keys | init, or you |
 | `shared-branch-missing` | The branch that the settings call shared exists neither here nor on the remote: never created, renamed, or misspelt | Create it, or correct `shared_branch` | init |
 | `main-branch-missing` | The same for the branch that the settings call the main one, for example `main` where the project has `master` | Correct `main_branch` | init, or you |
@@ -74,9 +76,27 @@ A session loads the copy of the branch that its folder is on. Bring the folder t
 switching: "read `git show origin/dev:HANDOFF.md`".
 
 ### A colleague uses corpo in the same repository
-Their setup lies on their own branch, such as `ab/dev`, and does not hold for you: `corpo config` names it and says "not set up".
-Run `/corpo:init`: it makes a shared branch of your own beside theirs. In a project that is not set up for you no session
-follows this plugin's git rules: `/corpo:handoff` shows its text and commits nothing, the other roles ask first.
+**Their setup lies on a branch of their own,** such as `ab/dev`: it does not hold for you, and `corpo config` names it and says "not
+set up". Run `/corpo:init`: it makes a shared branch of your own beside theirs. Until then no session follows this plugin's git
+rules: `/corpo:handoff` shows its text and commits nothing, the other roles ask first.
+
+**It lies on `dev`, `main` or another usual name,** or you are on a branch made from theirs: it holds for you too, and `corpo config`
+says "This setup was written by ..., not by you". Before a session commits to that branch it asks you. "Work with it" means that
+you both write one `HANDOFF.md`, which this version does not solve; `/corpo:init` makes one of your own. If the setup is yours,
+made with another address, answer "work with it": your next commit there ends the question.
+
+### Somebody can read the remote who should not read my plans
+Set `"push": false` in `.claude/corpo.json`, or let `/corpo:init` do it: sessions then commit and push nothing. What was pushed
+before stays there. `HANDOFF.md`, plans and areas hold your words and decisions; in a public repository everybody reads them.
+
+### You have a fork, and the team works in another remote
+corpo pushes to and compares with one remote, `remote` in the settings: your fork. It never fetches the team's by itself.
+`/corpo:init` asks which is which and writes into `CLAUDE.md` where new work starts and where pull requests go.
+
+### A folder `tmp-...` is left in `.claude/worktrees/`
+A session makes such a folder to change a document on the shared branch, and removes it afterwards. Is no session at work, look into
+it with `git -C <folder> status --short --ignored` and `git -C <folder> log -1`, and take it away with
+`git worktree remove <folder>`. Sessions leave the folder of another one alone.
 
 ### Claude asks for permission at every `corpo` command
 Allow it once for the project: `/corpo:init` offers to write `Bash(corpo *)` and `Skill(corpo:help)` into `permissions.allow` of
@@ -88,9 +108,12 @@ out on purpose, because it can break that tool altogether (next section). Instal
 
 ### Every session offers the setup
 The plugin has one hook that runs when you open a session in a git project that is not set up. It offers `/corpo:init` at most
-once a day in each project. **To stop it in a project,** answer "not in this project", or tell Claude "run corpo hook never".
+once a day in each project. It asks nothing over the network; in a partial clone (`--filter=tree:0`) it can therefore offer the
+setup although a fetched branch has one.
+
+**To stop it in a project,** answer "not in this project", or tell Claude "run corpo hook never".
 **To undo that,** say "run corpo hook reset". "Run corpo hook status" shows what is kept. To see it nowhere, install the plugin
-only in the projects that use it, with `--scope project`. That writes `.claude/settings.json`; commit it, or the worktrees lack it.
+only in the projects that use it (["Install for a whole team"](#the-plugin-itself)).
 
 ### `corpo` is not found
 - **In your own terminal:** that is normal. The command is on the path of the shell that Claude uses in a session, not of
@@ -100,9 +123,11 @@ only in the projects that use it, with `--scope project`. That writes `.claude/s
   with `--scope local` is off in every worktree, which is where plans live: install it again without `--scope`.
 - The skills then start the program by its path, `python3 <the plugin's folder>/tools/corpo.py`; that may ask for permission.
 
-### "corpo needs Python 3.9 or newer and found none"
-Install Python from <https://www.python.org/downloads/> and open a new terminal. On Windows, `python` can be a placeholder of the
-Microsoft Store that only prints a message; corpo notices that and looks further. Nothing else has to be installed.
+### "corpo needs Python 3.9 or newer and found ..."
+corpo tries `python3`, `python`, `python3.14` to `python3.9` everywhere on the PATH, then the places where the usual installers and
+version managers put them. The message names what it found: a version that is too old, or a command that does not run, such as the
+placeholder of the Microsoft Store on Windows or one of pyenv or asdf without a chosen version. Install Python from
+<https://www.python.org/downloads/> and open a new terminal. Nothing else has to be installed.
 
 ### Windows: "Command contains malformed syntax ... The command line is too long"
 Claude's PowerShell tool may answer this to every command, even one as short as `corpo config`. It happens on some computers (seen
@@ -122,6 +147,15 @@ In a terminal, not in a session:
 
     claude plugin marketplace add dirty-schnitzel/corpo-claude
     claude plugin install corpo@corpo-claude
+
+**Install for a whole team,** in one project: two lines, in its folder.
+
+    claude plugin marketplace add dirty-schnitzel/corpo-claude --scope project
+    claude plugin install corpo@corpo-claude --scope project
+
+Both write into the project's `.claude/settings.json`: where the plugin comes from, and that it is on. Commit the file, or
+colleagues and worktrees lack it. (The one line of the README with `--scope project` writes only the second part there; the first
+goes into your own settings, and a colleague's Claude Code does not know the source.)
 
 **Update:**
 
@@ -147,6 +181,9 @@ readable without the plugin.
 - **Several people sharing one `HANDOFF.md`.** The page says what one person's sessions do and what waits for that person. Two
   people would overwrite each other's state. In a team, each person uses a shared branch of their own, such as `<initials>/dev`,
   and hands code to the team by pull requests; `/corpo:init` proposes that. A setup for a whole team is not solved in this version.
+- **Git's data apart from the project's folder:** a bare repository with worktrees, `git init --separate-git-dir`. The tools say so,
+  and `/corpo:init` stops.
+- **Two remotes at once.** corpo knows one, your fork; the team's is a line in `CLAUDE.md` that sessions follow by hand.
 - **Two computers without a remote.** The state travels by git. `corpo gather` sees only what was pushed and fetched, and it cannot
   see the folders of another computer.
 - **A model or effort chosen by a skill.** A session keeps the model it was started with. Use the whole line that the skills

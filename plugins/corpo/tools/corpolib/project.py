@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 from . import blocks, config
-from .gitio import Git, Ref, as_text, folder_key, read_text, top_folder
+from .gitio import Git, Ref, as_text, folder_key, layout, read_text, top_folder
 
 
 class Change(NamedTuple):
@@ -109,13 +109,16 @@ class Project:
                 self.settings = config.load(self.top)
         self.refs: List[Ref] = [r for r in self.git.branches() if r.remote in (None, self.remote)]
         self.by_full = {r.full: r for r in self.refs}
+        self.author = config.author(self.git, self.settings)
+        self.layout = layout(self.git)
         self.worktrees = self._worktrees()
         self.here = next((w for w in self.worktrees if folder_key(w.folder) == folder_key(self.top)), None)
         self.shared = self.settings["shared_branch"]
-        # Branches are compared with what has been pushed, so the remote's copy comes first. A file of the shared branch
-        # is read by `shared_copy` instead: from the copy that is the newest, pushed or not.
-        self.shared_ref = next((full for full in (f"refs/remotes/{self.remote}/{self.shared}",
-                                                  f"refs/heads/{self.shared}") if full in self.by_full), None)
+        # Branches are compared with what has been pushed, so the remote's copy comes first, unless this project never
+        # pushes. A file of the shared branch is read by `shared_copy` instead: from the newest copy, pushed or not.
+        copies = [f"refs/remotes/{self.remote}/{self.shared}", f"refs/heads/{self.shared}"]
+        self.shared_ref = next((full for full in (copies if self.settings["push"] else copies[::-1])
+                                if full in self.by_full), None)
         self._documents: Optional[List[Document]] = None
 
     def _fetch(self) -> bool:
@@ -138,10 +141,12 @@ class Project:
             if "worktree" not in facts or "bare" in facts:
                 continue
             branch = facts.get("branch", "").replace("refs/heads/", "", 1) or None
+            folder = facts["worktree"] if number else self.layout.main
+            if not folder:
+                continue                                # git's own data, not a checkout
             head = facts.get("HEAD")
             head = None if not head or not head.strip("0") else head
-            found.append(Worktree(facts["worktree"], head, branch, number == 0,
-                                  os.path.isdir(facts["worktree"])))
+            found.append(Worktree(folder, head, branch, number == 0, os.path.isdir(folder)))
 
         def status(w: Worktree):
             if w.exists:

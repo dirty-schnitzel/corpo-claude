@@ -65,6 +65,28 @@ class Survey(helper.Case):
         self.assertIn("docs/PLAN-x.md: 1 line", out)
         self.assertNotIn("not ignored yet", out)
 
+    def test_what_runs_at_a_commit(self):
+        repo = self.repo
+        repo.commit("First", {"a.py": "1", "package.json": "{}"})
+        self.assertIn("Commit hooks: none\n", self.corpo("survey", cwd=repo.folder))
+        hook = repo.folder / ".git" / "hooks" / "pre-commit"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\n", "utf-8")
+        hook.chmod(0o755)
+        repo.commit("Hooks", {".pre-commit-config.yaml": "repos: []\n", ".husky/pre-commit": "npx lint-staged\n",
+                              "package.json": '{"lint-staged": {}}\n'})
+        self.assertIn("Commit hooks: .husky/pre-commit, .pre-commit-config.yaml, lint-staged in package.json, "
+                      "the hook pre-commit in git itself\n", self.corpo("survey", cwd=repo.folder))
+        repo.git("config", "core.hooksPath", ".husky")
+        self.assertIn("core.hooksPath = .husky", self.corpo("survey", cwd=repo.folder))
+
+    def test_a_fork(self):
+        self.repo.commit("First")
+        for name in ("origin", "upstream"):
+            self.assertNotIn("Several remotes", self.corpo("survey", cwd=self.repo.folder))
+            self.repo.git("remote", "add", name, f"https://example.invalid/{name}/x.git")
+        self.assertIn("Several remotes", self.corpo("survey", cwd=self.repo.folder))
+
     def test_it_changes_nothing_and_hides_a_password_in_the_address(self):
         repo = self.repo
         repo.commit("First", {"a.py": "1"})

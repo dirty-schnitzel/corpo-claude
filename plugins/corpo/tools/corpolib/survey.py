@@ -18,7 +18,7 @@ from typing import Dict, List, NamedTuple
 
 from .config import FILE
 from .gather import count
-from .gitio import Git, main_folder, read_text, top_folder
+from .gitio import UNSUPPORTED, Git, layout, read_text, top_folder
 
 BOT = re.compile(r"\[bot\]|\bbot$|^dependabot|^renovate|^github-actions", re.I)
 TAKEN_BACK = re.compile(r"\brevert(s|ed|ing)?\b|\broll(ed)? ?back\b|\bback(ed)? out\b", re.I)
@@ -29,6 +29,9 @@ CHECKS = re.compile(r"^\.github/workflows/|^\.gitlab-ci|^\.circleci/|^azure-pipe
                     r"^\.pre-commit-config|^(Makefile|makefile|justfile|tox\.ini|noxfile\.py|package\.json|pyproject\.toml|"
                     r"Cargo\.toml|go\.mod|pom\.xml|build\.gradle(\.kts)?|CMakeLists\.txt|Gemfile|composer\.json|mix\.exs)$"
                     r"|\.(sln|slnx)$")
+HOOKS = ("pre-commit", "prepare-commit-msg", "commit-msg", "post-commit")
+HOOK_FILES = re.compile(r"\.pre-commit-config\.ya?ml$|\.husky/(pre-commit|commit-msg)$|(\.lintstagedrc|lint-staged\.config)|"
+                        r"\.?lefthook\.(ya?ml|toml|json)$")
 PAPERS = re.compile(r"^(CONTRIBUTING|ROADMAP|TODO|CHANGES|CHANGELOG|ARCHITECTURE|CODEOWNERS)[^/]*$|"
                     r"^\.github/(CODEOWNERS|pull_request_template\.md|CONTRIBUTING\.md)$", re.I)
 
@@ -93,6 +96,8 @@ def state(git: Git, top: str) -> List[str]:
         lines.append(f"Remote: {remote}, {re.sub(r'//[^/@]+@', '//', git.out('remote', 'get-url', remote) or '')}")
     if not git.lines("remote"):
         lines.append("Remote: none")
+    elif len(git.lines("remote")) > 1:
+        lines.append("Several remotes: often one is this user's fork and one the team's repository. Ask which is which.")
     fetched = os.path.join(top, git.out("rev-parse", "--git-path", "FETCH_HEAD") or "")
     if os.path.isfile(fetched):
         lines.append(f"Last fetched: {datetime.date.fromtimestamp(os.path.getmtime(fetched))}")
@@ -100,9 +105,26 @@ def state(git: Git, top: str) -> List[str]:
              if line.startswith("worktree ")]
     if len(trees) > 1:
         lines.append(f"Worktrees: {listed(trees, 6)}")
+    if not layout(git).supported:
+        lines.append(f"UNSUPPORTED: {UNSUPPORTED}.")
     if git.out("rev-parse", "--is-shallow-repository") == "true":
         lines.append("WARNING: this is a shallow clone: git has only the newest commits, so the counts below are too low.")
     return lines
+
+
+def commit_hooks(git: Git, top: str, files: List[str]) -> str:
+    """What runs at a commit here. Such a tool may put uncommitted files aside while it works, also another session's."""
+    found = [name for name in files if HOOK_FILES.match(name)]
+    package = os.path.join(top, "package.json")
+    if "package.json" in files and os.path.isfile(package) and '"lint-staged"' in read_text(package):
+        found.append("lint-staged in package.json")
+    own = git.out("config", "core.hooksPath")
+    if own:
+        found.append(f"core.hooksPath = {own}")
+    folder = os.path.join(top, git.out("rev-parse", "--git-path", "hooks") or "")
+    found += [f"the hook {name} in {'that folder' if own else 'git itself'}" for name in HOOKS
+              if os.access(os.path.join(folder, name), os.X_OK)]
+    return "Commit hooks: " + (listed(found, 8) if found else "none")
 
 
 def size(files: List[str]) -> List[str]:
@@ -162,7 +184,7 @@ def agent_files(git: Git, top: str, files: List[str]) -> List[str]:
         modes[name] = facts.split(" ")[0]
     lines = ["", "## Files for Claude and other agents, and the state of the work"]
     names = [name for name in files if AGENT_FILES.search(name)]
-    main = main_folder(git) or top
+    main = layout(git).main or top
     private = [name for name in Git(main).lines(
         "ls-files", "--others", "--", "CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "HANDOFF.md",
         "HISTORY.md", ".claude/rules", ".claude/settings.json", ".claude/settings.local.json", FILE) if name not in modes]
@@ -178,7 +200,9 @@ def agent_files(git: Git, top: str, files: List[str]) -> List[str]:
         lines.append(f"  and {len(names) - 25:,} more")
     if len(lines) == 2:
         lines.append("  none")
-    if private:
+    if not layout(git).main:
+        lines.append("The user's main folder cannot be told from here, so files that they keep out of git there are missing above.")
+    elif private:
         lines.append("Private, in the user's main folder only: a setup must not commit a file of that name, because the merge "
                      "or a switch of branches would overwrite theirs")
     ignored = [name for name in ("CLAUDE.md", "HANDOFF.md", FILE, ".claude/settings.json", ".claude/rules/a.md")
@@ -195,7 +219,7 @@ def survey(folder: str, months: int) -> List[str]:
     top = top_folder(folder)
     git = Git(top)
     files = git.lines("ls-files")
-    lines = state(git, top) + size(files)
+    lines = state(git, top) + [commit_hooks(git, top, files)] + size(files)
     newest = git.out("log", "-1", "--format=%cd", "--date=format:%Y-%m-%d", "HEAD")
     if newest:
         last = datetime.date.fromisoformat(newest)

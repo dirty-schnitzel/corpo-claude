@@ -94,10 +94,32 @@ def top_folder(folder) -> str:
     return top
 
 
-def main_folder(git: Git) -> Optional[str]:
-    """The repository's main checkout, which git lists before the worktrees; None when the repository is bare."""
+UNSUPPORTED = ("this layout is not supported: git's own data lies apart from the project's folder (a bare repository, or "
+               "`git init --separate-git-dir`), so the main folder cannot be told from every worktree. A plain `git clone` "
+               "works")
+
+
+class Layout(NamedTuple):
+    main: Optional[str]         # the main checkout's top folder, None when it cannot be told from here
+    supported: bool             # whether every worktree of this repository can tell it
+
+
+def layout(git: Git) -> Layout:
+    """Where the main checkout is. `git worktree list` begins with it, but git only guesses its folder from that of its
+    own data: right in a plain clone, wrong in a submodule (where that data knows better) and with a separate one."""
     first = (git.out("worktree", "list", "--porcelain") or "").split("\n\n")[0].split("\n")
-    return first[0][len("worktree "):] if first[0].startswith("worktree ") and "bare" not in first else None
+    if not first[0].startswith("worktree ") or "bare" in first:
+        return Layout(None, False)
+    listed = first[0][len("worktree "):]
+    told = Git(listed).out("rev-parse", "--show-toplevel") if os.path.isdir(listed) else None
+    here = git.lines("rev-parse", "--show-toplevel", "--git-dir", "--git-common-dir")
+    if len(here) == 3 and same_folder(*(os.path.join(git.folder, path) for path in here[1:])):
+        return Layout(here[0], bool(told) and same_folder(told, here[0]))
+    return Layout(told, bool(told))
+
+
+def main_folder(git: Git) -> Optional[str]:
+    return layout(git).main
 
 
 def private_copy(git: Git, name: str) -> Optional[str]:

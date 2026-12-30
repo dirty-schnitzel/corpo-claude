@@ -3,6 +3,8 @@
 It changes nothing. The codes, for the skills that call this:
 
   not-set-up             there is no .claude/corpo.json
+  layout-unsupported     git's own data lies apart from the project's folder, so not every worktree can tell the main folder
+  setup-of-another       (a note, not a fault) no commit with this user's git address changed the settings or HANDOFF.md
   config-broken          .claude/corpo.json has a fault; the default is used in place of each faulty setting
   remote-missing         there is no remote of the name that corpo.json gives, and there is one of another name
   shared-branch-missing  the branch that corpo.json calls shared exists neither here nor on the remote
@@ -39,7 +41,7 @@ from . import globs, overlap
 from .blocks import TICKED, is_plan_file, looks_finished
 from .config import FILE, why_not
 from .gather import count, some, when
-from .gitio import folder_key, private_copy, read_text
+from .gitio import UNSUPPORTED, folder_key, private_copy, read_text
 from .markdown import fenced
 from .project import Document, Project
 
@@ -70,14 +72,20 @@ def manager(d: Document) -> str:
 
 def setup_faults(p: Project) -> List[Fault]:
     s, out = p.settings, []
+    if not p.layout.supported:
+        out.append(Fault("layout-unsupported", "fault", "the repository", UNSUPPORTED[0].upper() + UNSUPPORTED[1:] + ".",
+                         "Work in a plain clone, or without corpo.", "you"))
     if not s.source:
         fix = ("Merge that branch into the shared branch." if s.unmerged else
                "Work in a folder on the branch that is yours." if s.rivals else
                "Ask whose setup that is; the setup session makes one of your own beside it." if s.colleagues else
                "Set the project up.")
-        return [Fault("not-set-up", "fault", FILE, " ".join(
+        return out + [Fault("not-set-up", "fault", FILE, " ".join(
             [f"This project is not set up for corpo: there is no {FILE}.", *(f"({line})" for line in why_not(s))]),
             fix, SETUP)]
+    if p.author.note:
+        out.append(Fault("setup-of-another", "note", FILE, p.author.note, "Answer when a session asks. The first commit to "
+                         "that branch after a yes ends this note.", "you; for a setup of your own " + SETUP))
     for error in s.errors:
         out.append(Fault("config-broken", "fault", FILE, f"{s.source}: {error}.",
                          "Correct that setting; until then its default is used.", SETUP))

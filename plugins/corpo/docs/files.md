@@ -50,6 +50,7 @@ Every key may be left out; then the default holds. `corpo config` prints what ho
 | `shared_branch` | `"dev"` | the branch where finished work of all plans meets, and where `HANDOFF.md` lives |
 | `main_branch` | `"main"` | the branch that only you merge into; in a team the team's branch |
 | `remote` | `"origin"` | the name of the git remote. Without a remote nothing is pushed or fetched |
+| `push` | `true` | `false`: sessions commit and never push, for example because others can read the remote. They still fetch; pushing is then yours |
 | `worktrees` | `true` | each plan gets a folder of its own under `.claude/worktrees/`; `false`: everything happens in one folder, one session at a time |
 | `reports` | `"docs/plans"` | the folder for reports of closed steps |
 | `area_logs` | `"docs/areas"` | the folder for logs of rounds |
@@ -69,7 +70,14 @@ the lines that they give you to type.
 A folder whose branch has no `corpo.json` uses the one that lies in the project's main folder without being in git, else the
 shared branch's: `<name>` when it is a branch of yours here, or a fetched branch called dev, develop, main, master or trunk. Any
 other fetched branch with a `corpo.json`, such as `ab/dev`, is taken for a colleague's: the project then counts as not set up for
-you, and `corpo config` names the branch. When the file has a fault, all skills change nothing until it is corrected.
+you, and `corpo config` names the branch.
+
+**Whose setup is it?** A clone also brings a colleague's `dev` along. Its settings hold, but when nobody with your git address
+(`git config user.email`) ever committed `corpo.json` or `HANDOFF.md` on the shared branch, `corpo config`, `gather` and `check`
+say who wrote them. A session then asks you once, before it commits to that branch: work with this setup, or make one of your own
+(`/corpo:init`)? After your first commit there the note is gone. If you use two addresses, you get the question once too much.
+
+When the file has a fault, all skills change nothing until it is corrected.
 
 ## The git rules
 These are the defaults of a project that is set up. A project's own rules win; `/corpo:init` writes them into the section of
@@ -85,6 +93,10 @@ planner, manager and executor ask once which branch is the base and whether they
   documents in a temporary folder made from the remote's copy, and does not push or rebase yours.
 - **Before a worktree is removed** the session names what git ignores in it, such as an `.env`: `git worktree remove` deletes
   that without a word.
+- **Commit hooks run,** never `--no-verify`. Tools such as pre-commit move uncommitted files aside while they check; so a manager
+  does not commit in a folder where an executor has uncommitted files, and does it when the executor has stopped.
+- **`HANDOFF.md`, plans and areas are pushed, with your words in them.** Who can read the remote can read them. `"push": false`
+  keeps them, and all commits of the sessions, on this computer until you push.
 - **Files are added by name,** never with `git add -A`, because another session may have work in the same folder.
 - **Nobody switches the branch of a folder in which another session may work,** and nobody forces a push.
 - **One writer for each thing:** the manager the block, the director the rows in `HANDOFF.md`, the executor its report. Two

@@ -16,7 +16,7 @@ from typing import List
 from . import overlap
 from .blocks import looks_finished
 from .config import why_not
-from .gitio import read_text
+from .gitio import UNSUPPORTED, read_text
 from .project import Copy, Document, Project, Worktree
 
 SHOW_FINISHED_DAYS = 14         # a plan that is DONE is printed whole this long, then in one line
@@ -47,6 +47,12 @@ def top_lines(p: Project) -> List[str]:
         lines.append("This project is not set up for corpo (no .claude/corpo.json): the default settings are used, and "
                      "nobody agreed to them here.")
         lines += [line[0].upper() + line[1:] + "." for line in why_not(p.settings)]
+    if not p.layout.supported:
+        lines.append(f"WARNING: {UNSUPPORTED}.")
+    if p.author.note:
+        lines.append(f"WHOSE SETUP: {p.author.note}")
+    if not p.settings["push"]:
+        lines.append('"push" is false: this project\'s sessions commit and never push.')
     lines += [f"WARNING: .claude/corpo.json: {error}." for error in p.settings.errors]
     if p.settings.errors:
         lines.append("Until that file is corrected a branch or folder named below may be the wrong one: change nothing.")
@@ -96,6 +102,8 @@ def worktree_lines(p: Project, w: Worktree) -> List[str]:
 def unpushed(p: Project, w: Worktree) -> str:
     if not p.has_remote:
         return "unpushed commits: no remote"
+    if not p.settings["push"]:
+        return "unpushed commits: not counted, nothing is pushed here"
     remote_copy = f"refs/remotes/{p.remote}/{w.branch}"
     if w.branch and remote_copy in p.by_full:
         counts = (w.git.out("rev-list", "--left-right", "--count", f"HEAD...{remote_copy}") or "? ?").split()

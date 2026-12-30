@@ -136,6 +136,21 @@ class Hook(helper.Case):
         self.assertIsNotNone(self.start())
         self.assertFalse((self.repo.folder / ".git" / "FETCH_HEAD").exists())
 
+    def test_a_partial_clone_fetches_nothing(self):
+        """In a clone without trees git itself asks the remote for what is missing."""
+        source = helper.Repo(self.tmp / "source", branch="main")
+        source.commit("First", {"a.txt": "a"})
+        source.git("checkout", "--quiet", "-b", "dev")
+        helper.set_up(source)
+        source.git("checkout", "--quiet", "main")
+        source.git("config", "uploadpack.allowFilter", "true")
+        source.git("clone", "--quiet", "--filter=tree:0", source.folder.as_uri(), str(self.tmp / "part"))
+        trace = self.tmp / "trace.txt"
+        self.assertIsNotNone(self.start(self.tmp / "part", GIT_TRACE=str(trace)))
+        said = trace.read_text("utf-8", "replace")
+        self.assertIn("cat-file", said)
+        self.assertNotIn("upload-pack", said)
+
     def test_writing_leaves_no_half_file(self):
         hook.write(str(self.state), {"a": {}})
         self.assertEqual(os.listdir(self.data), ["offers.json"])
