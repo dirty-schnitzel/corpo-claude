@@ -1,0 +1,17 @@
+{
+  "description": "Offers, at most once a day in a repository that is not set up, to set the project up for corpo.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cmd\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
