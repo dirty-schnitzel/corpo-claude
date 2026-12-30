@@ -3,15 +3,13 @@ name: handoff
 description: Wrap up a session so that a fresh one can go on - rewrite HANDOFF.md to the present state, move finished work to the history file, or leave the state in the plan when the session works on one, then commit. Use when the user says "handoff", "update handoff", "wrap up", "I will start a new session", "the context is getting big" or asks for the prompt for the next session, and at the end of a session that changed what is true about the project.
 argument-hint: "[what the next session should do]"
 allowed-tools: Bash(corpo *), PowerShell(corpo *)
-shell: bash
 ---
 # Handoff: leave the repository so that a fresh session can go on
 
 The user's note for this handoff (may be empty): $ARGUMENTS
 
 ## Where the repository stands
-- Branch and changes: !`git status --short --branch 2>&1 | head -25 || true`
-- Last commits: !`git log -5 --format="%h %ad %<(72,trunc)%s" --date=format:%m-%d 2>&1 || true`
+Look first: `git status --short --branch` (the branch and what is not committed) and `git log -5 --oneline`.
 
 `corpo config` prints the settings: the shared branch, the folders, the limits. Run each `corpo` command plainly and
 on its own, because that form is allowed without a question; only when the shell answers that `corpo` is not found,
