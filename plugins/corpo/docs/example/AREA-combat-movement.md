@@ -12,7 +12,7 @@
 - **Blocked by:** nothing
 - **Needs:** nothing now; a round's test needs about 20 minutes of this computer with nothing else computing
 - **Next:** nothing until the user brings something. If they say "find the next": fewer quick turns, the first open idea
-- **Touches plans:** nothing
+- **Touches plans:** `PLAN-dashboard.md`: its step 1 added fields to `combat/decision_log.py`, which cost about 0.05 of the 0.6 milliseconds that a decision may take
 - **Last round:** 7, fewer steps back, only as often as the user makes them: +1.0 % points (+-1.3), a near miss, KEPT by the user, 2026-12-29 (log: `docs/areas/combat-movement/`)
 <!-- /status -->
 
