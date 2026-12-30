@@ -26,7 +26,7 @@ class Gather(helper.Case):
         search = main.worktree("search tree", "search")
 
         search.commit("Update the plan", {"PLAN-search.md": helper.plan(
-            "search", "search", Now="THE PRESENT STATE", Code="`src/search`, `src/login/form.py`",
+            "search", "search", Now="THE PRESENT STATE", Code="`src/search`, `src/login/form.py`, `src/login/later.py`",
             Updated="2026-03-04 09:00")}, ago=5 * DAY)
         search.git("push", "--quiet", "origin", "search")
         search.commit("Work 1", {"src/search/index.py": "b\n", "src/login/new.py": "n\n"}, ago=3 * DAY)
@@ -70,7 +70,7 @@ class Gather(helper.Case):
 
         meets = self.section(said, "## Areas and plans", "\n## ")
         self.assertIn("PLAN-search.md and AREA-login.md (NEITHER BLOCK NAMES THE OTHER)", meets)
-        self.assertIn("the plan's Code line: 1 file or path: `src/login/form.py`", meets)
+        self.assertIn("the plan's Code line: 2 files or paths: `src/login/form.py`, `src/login/later.py`", meets)
         self.assertIn("1 file: `src/login/new.py`", meets)
         self.assertNotIn("PLAN-export.md", meets)
 

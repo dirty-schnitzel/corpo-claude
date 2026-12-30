@@ -29,8 +29,8 @@ def find(project: Project) -> List[Overlap]:
         says = plan.block.paths()
         for area in areas:
             owns = area.block.paths()
-            said = globs.matching(says, globs.matching(owns, files)) if says else []
-            said = said or globs.shared_patterns(owns, says)
+            said = globs.matching(says, globs.matching(owns, files))
+            said += globs.shared_patterns(owns, [path for path in says if not globs.matching([path], files)])
             really = globs.matching(owns, changed)
             if said or really:
                 found.append(Overlap(plan, area, said, really, names(plan, area) or names(area, plan)))
