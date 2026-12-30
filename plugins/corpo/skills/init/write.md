@@ -34,7 +34,7 @@ used. **Never overwrite:** a file that exists is read first, kept, and added to.
 | `AREA-<topic>.md`, one for each area | `templates/AREA.md`, `templates/status-block-area.md` | the block first; Home is the shared branch; closed ideas from what the history shows was tried; what is not known stands there as "not measured yet". Its manager runs the measure at its first start |
 | `<prompts folder>/<topic>-plan.md`, one for each first plan | `templates/planner-brief.md` | the goal in the user's words, what the study found, what they alone know |
 | `.claude/rules/<part>.md` | `templates/rule.md` | the agreed lines, nothing more |
-| `.claude/settings.json` | | merge into what is there: read the file, add the two entries to `permissions.allow`, keep every other key and its order. For colleagues, if agreed: `"extraKnownMarketplaces": {"corpo-claude": {"source": {"source": "github", "repo": "dirty-schnitzel/corpo-claude"}}}` and `"enabledPlugins": {"corpo@corpo-claude": true}` |
+| `.claude/settings.json` | | merge into what is there: read the file, add the three entries to `permissions.allow`, keep every other key and its order. For colleagues, if agreed: `"extraKnownMarketplaces": {"corpo-claude": {"source": {"source": "github", "repo": "dirty-schnitzel/corpo-claude"}}}` and `"enabledPlugins": {"corpo@corpo-claude": true}` |
 | `.gitignore` | | the line `.claude/worktrees/`, when worktrees are used and it is not ignored yet |
 
 If git ignores one of these files (`corpo survey` names them; some projects ignore all of `.claude/`), add it with

@@ -101,9 +101,10 @@ Work by `choose.md` and `claude-md.md`. Write **one** proposal, on one screen or
 4. **First plans,** if any: the topic, the goal in the user's words, what must be measured first.
 5. **Rules files,** if any: the file, its `paths:`, its lines.
 6. **Settings:** the whole text of `.claude/corpo.json`, a word on each key that is not a branch.
-7. **Permissions:** `Bash(corpo *)` and `PowerShell(corpo *)` in `permissions.allow` of the project's
+7. **Permissions:** `Bash(corpo *)`, `PowerShell(corpo *)` and `Skill(corpo:help)` in `permissions.allow` of the project's
    `.claude/settings.json`, because otherwise every session asks before each `corpo` command: it is a small program that
-   reads the plans and git, and moves a closed step's report into a file. Recommend it; the user decides.
+   reads the plans and git, and moves a closed step's report into a file. The third lets Claude open this plugin's help by
+   itself when somebody asks about the workflow; it changes nothing. Recommend them; the user decides.
 8. **CLAUDE.md:** where the text goes, what happens to what is there (nothing is removed), and the exact text to be
    added, in a code block.
 9. **Where it is written:** the branch `corpo-setup` (or a name that the project's rules ask for), its base, in this
