@@ -41,5 +41,50 @@ else
   works python && exec python "$tool" "$@"
 fi
 
-echo "corpo needs Python 3.9 or newer and found none: install it from https://www.python.org/downloads/ and open a new terminal." >&2
+# None of the usual names works. Look further before giving up: an old virtual environment or the placeholder of a
+# version manager can stand in front of a good Python on the PATH, and an installer can leave it off the PATH.
+found=
+try() {                                       # $1 is a full path. What is no use is remembered for the message.
+  [ -f "$1" ] && [ -x "$1" ] || return 1
+  if [ "$1" = /usr/bin/python3 ] && [ -x /usr/bin/xcode-select ]; then
+    /usr/bin/xcode-select -p >/dev/null 2>&1 || return 1
+  fi
+  has=$("$1" -c 'import sys; print("corpo %d.%d.%d." % sys.version_info[:3])' </dev/null 2>/dev/null)
+  case $has in
+    "corpo 3.9."* | "corpo 3."[1-9][0-9]*) return 0 ;;
+    "corpo "*) has=${has#corpo } has=${has%.*} ;;
+    *) has="does not run" ;;
+  esac
+  case $found in *"$1 ("*) ;; *) found="$found, $1 ($has)" ;; esac
+  return 1
+}
+old_ifs=$IFS
+IFS=:
+set -f
+set -- "$tool" "$@"
+for dir in $PATH; do
+  IFS=$old_ifs
+  for name in python3 python python3.14 python3.13 python3.12 python3.11 python3.10 python3.9; do
+    try "${dir:-.}/$name" && exec "${dir:-.}/$name" "$@"
+  done
+done
+IFS=$old_ifs
+set +f
+if [ "${OS:-}" = Windows_NT ]; then
+  apps=$(cygpath -u "${LOCALAPPDATA:-}" 2>/dev/null)
+  for file in "$apps"/Programs/Python/Python3*/python.exe "$HOME"/.pyenv/pyenv-win/versions/3.*/python.exe; do
+    try "$file" && exec "$file" "$@"
+  done
+else
+  for file in /opt/homebrew/bin/python3 /usr/local/bin/python3 /opt/local/bin/python3 /usr/bin/python3 \
+      /Library/Frameworks/Python.framework/Versions/3.*/bin/python3 "$HOME"/.local/bin/python3.* \
+      "$HOME"/.pyenv/versions/3.*/bin/python3 "$HOME"/.asdf/installs/python/3.*/bin/python3 \
+      "$HOME"/.local/share/mise/installs/python/3.*/bin/python3; do
+    try "$file" && exec "$file" "$@"
+  done
+fi
+
+found=${found#, }
+echo "corpo needs Python 3.9 or newer and found ${found:+only }${found:-none}: install it from" \
+  "https://www.python.org/downloads/ and open a new terminal." >&2
 exit 3

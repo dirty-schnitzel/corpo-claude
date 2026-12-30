@@ -37,6 +37,18 @@ class Launcher(helper.Case):
             (self.fake / (name + ".cmd")).write_bytes(b"@echo Python was not found\r\n@exit /b 49\r\n")
         return os.pathsep.join([str(self.fake), os.environ["PATH"]])
 
+    def no_python(self, *names):
+        """The same without any folder that holds a Python, and with nothing in the places where installers put one."""
+        def holds(folder):
+            return any(os.path.exists(os.path.join(folder, name + end)) for name in ("python", "python3", "py")
+                       for end in ("", ".exe", ".bat", ".cmd"))
+        if not WINDOWS and any(map(os.path.exists, ("/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"))):
+            self.skipTest("a Python of the system is always found here")
+        names = self.path_with(*names or ("python", "python3", "py")).split(os.pathsep)
+        rest = [folder for folder in names[1:] if folder and not holds(folder)]
+        nowhere = str(self.tmp / "nowhere")
+        return dict(PATH=os.pathsep.join(names[:1] + rest), HOME=nowhere, USERPROFILE=nowhere, LOCALAPPDATA=nowhere)
+
     def run_it(self, command, given="", **env):
         done = subprocess.run(command, cwd=str(self.tmp), env=dict(self.env, **env), input=given.encode("utf-8"),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -70,11 +82,27 @@ class Launcher(helper.Case):
 
     @unittest.skipUnless(SH, "needs sh")
     def test_sh_without_any_python(self):
-        path = self.path_with("python", "python3", "py")
-        code, out, err = self.run_it([SH, str(self.plugin / "bin" / "corpo"), "x"], PATH=path)
+        code, out, err = self.run_it([SH, str(self.plugin / "bin" / "corpo"), "x"], **self.no_python())
         self.assertEqual((code, out), (3, ""))
-        self.assertIn("corpo needs Python 3.9 or newer", err)
+        self.assertIn("corpo needs Python 3.9 or newer and found only ", err)
+        self.assertRegex(err, r"fake/python3 \(does not run\)")
         self.assertEqual(err.count("\n"), 1)
+
+    @unittest.skipUnless(SH, "needs sh")
+    def test_sh_finds_a_good_python_behind_one_that_does_not_run(self):
+        """pyenv, asdf and an old virtual environment stand first on the PATH; the good one is further along."""
+        path = os.pathsep.join([self.path_with("python", "python3", "py"), os.path.dirname(sys.executable)])
+        code, out, err = self.run_it([SH, str(self.plugin / "bin" / "corpo"), "two words"], "the input", PATH=path)
+        self.assertEqual((code, out), (7, "['two words']the input"), err)
+
+    @unittest.skipUnless(SH, "needs sh")
+    def test_sh_names_the_version_that_is_too_old(self):
+        env = self.no_python()
+        old = self.fake / "python3"
+        old.write_bytes(b"#!/bin/sh\ncase $2 in *exit*) exit 1 ;; esac\necho corpo 3.7.2.\n")
+        old.chmod(0o755)
+        err = self.run_it([SH, str(self.plugin / "bin" / "corpo"), "x"], **env)[2]
+        self.assertIn("python3 (3.7.2)", err)
 
     @unittest.skipUnless(SH, "needs sh")
     def test_sh_through_a_symbolic_link(self):
@@ -95,9 +123,13 @@ class Launcher(helper.Case):
         self.assertEqual((code, out), (7, repr(["file-step", "two words", "## Step 1 (a, b)", "50!"]) + "the input"), err)
         code, out, _ = self.run_it([script, "x"], PATH=self.path_with("python"))
         self.assertEqual((code, out), (7, "['x']"))
-        code, out, err = self.run_it([script, "x"], PATH=self.path_with("python", "python3", "py"))
+        behind = os.pathsep.join([self.path_with("python", "python3", "py"), os.path.dirname(sys.executable)])
+        code, out, err = self.run_it([script, "two words"], "the input", PATH=behind)
+        self.assertEqual((code, out), (7, "['two words']the input"), err)
+        code, out, err = self.run_it([script, "x"], **self.no_python())
         self.assertEqual((code, out), (3, ""))
-        self.assertIn("corpo needs Python 3.9 or newer", err)
+        self.assertIn("corpo needs Python 3.9 or newer and found only ", err)
+        self.assertIn("python3.cmd (does not run)", err)
 
     def test_the_hooks_command_line_in_every_shell(self):
         settings = json.loads((helper.PLUGIN / "hooks" / "hooks.json").read_text("utf-8"))
@@ -113,11 +145,11 @@ class Launcher(helper.Case):
             with self.subTest(shell=command[0]):
                 code, out, err = self.run_it(command, "the input", CLAUDE_PLUGIN_ROOT=str(self.plugin))
                 self.assertEqual((code, out.strip(), err), (0, "['hook', 'session-start']the input", ""))
-                code, out, err = self.run_it(command, CLAUDE_PLUGIN_ROOT=str(self.plugin),
-                                             PATH=self.path_with("python", "python3", "py"))
+        for command in shells:
+            with self.subTest(shell=command[0], python="none"):
+                command = [shutil.which(command[0]) or command[0], *command[1:]]
+                code, out, err = self.run_it(command, CLAUDE_PLUGIN_ROOT=str(self.plugin), **self.no_python())
                 self.assertEqual((code, out.strip(), err), (0, "", ""))
-                for name in os.listdir(self.fake):
-                    (self.fake / name).unlink()
 
     def test_line_endings_and_the_executable_bit(self):
         self.assertNotIn(b"\r", (BIN / "corpo").read_bytes())
