@@ -40,6 +40,8 @@ Windows PowerShell 5.1, which has no `&&`:
 
     claude plugin install corpo --marketplace dirty-schnitzel/corpo-claude; claude --model opus --effort high "/corpo:init"
 
+An older Claude Code does not know this line; it takes [two](plugins/corpo/docs/troubleshooting.md#the-plugin-itself).
+
 This installs it for you, in all your projects, and changes none of them: a project is set up only by `/corpo:init`, after
 your yes. In a git project that is not set up it offers that once a day, until you answer "not in this project". To look
 at it in one folder only, add `--scope local` after `install corpo`; it is then off everywhere else, also in the worktrees (the
@@ -50,7 +52,10 @@ who works there.
 Claude Code may first ask whether you trust the folder ("No, exit" is preselected). Then `/corpo:init` looks at your project
 and changes nothing, asks at most six questions, all at once, and proposes a setup on one page: which roles fit, which branch
 finished work meets on, what is added to `CLAUDE.md`. That may be "you do not need this". After your yes it writes the setup on a
-branch of its own, which you merge. Nothing existing is removed.
+branch of its own, which you merge. Nothing existing is removed, and a file that you keep out of git stays out of it.
+
+Until then nobody agreed to its git rules: in a project that is not set up, `/corpo:handoff` commits nothing, and the other roles
+ask before their first commit.
 
 ## A day with it
 1. `/corpo:director`: what runs, what waits for you, what to do first.
@@ -92,8 +97,8 @@ If you installed it with `--scope local` or `--scope project`, add that to the `
 [how to take them out](plugins/corpo/docs/troubleshooting.md#the-plugin-itself).
 
 ## Known limits
-- `HANDOFF.md` describes one person's sessions. In a team each person uses a shared branch of their own; a common one is not
-  solved in this version.
+- `HANDOFF.md` describes one person's sessions. In a team each person uses a shared branch of their own and hands code to
+  the team by pull requests; a common one is not solved in this version.
 - It does not save tokens. It costs some, and your attention: you approve the plans, decide at missed gates, and merge
   ([the numbers](plugins/corpo/docs/why.md)).
 - Nobody has run it on macOS or Linux yet. If something does not work there, please open an issue.

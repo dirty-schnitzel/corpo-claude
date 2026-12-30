@@ -6,6 +6,8 @@ The first version.
   `/corpo:handoff`.
 - **`/corpo:init`:** studies a project, asks, proposes a setup that fits, and writes it on a branch of its own after a yes. At the
   start of a session in a project that is not set up, a hook offers it, at most once a day.
+- **Your git stays yours:** nothing is committed in a project that is not set up without asking, your unpushed commits and the files
+  that you keep out of git are left alone, and a colleague's setup in the same repository does not count as yours.
 - **`/corpo:help`:** where the project stands, which command fits, and answers from the documentation.
 - **The `corpo` command,** which the skills use: `gather`, `check`, `file-step`, `stats`, `survey`, `show`, `config`, `hook`. Python 3.9,
   standard library only.

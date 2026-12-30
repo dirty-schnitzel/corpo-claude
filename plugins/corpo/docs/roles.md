@@ -10,7 +10,8 @@ that any session can be closed and a fresh one can go on.
 - **Area:** the file `AREA-<topic>.md`, a part of the project that never ends, such as "search quality". It is improved in
   **rounds**, one change each, which is kept or thrown away by its numbers.
 - **Status block:** the first lines of a plan or an area: where it stands, who works on it, what waits for the user.
-- **Shared branch:** the git branch where finished work of all plans meets, `dev` unless the project says otherwise.
+- **Shared branch:** the git branch where finished work of all plans meets, `dev` unless the project says otherwise. In a team
+  it is a branch of your own, such as `<initials>/dev`.
 - **Worktree:** a second folder of the same repository with another branch in it, so that two sessions do not disturb each
   other.
 
@@ -25,7 +26,7 @@ that any session can be closed and a fresh one can go on.
 | "I lost the overview" or "what should I do next?" | `/corpo:director` |
 | "This part is never finished, make it better" | `/corpo:manager AREA-<topic>.md`, which also opens a new area |
 | A small change or a small bug, done within one session | no command: an ordinary session, on a side branch |
-| "I stop here" or "this conversation is getting long" | `/corpo:handoff` |
+| "I stop here" or "this conversation is getting long" | `/corpo:handoff`; it ends with the folder and branch to go on in |
 | The project is not set up, or its setup should change | `/corpo:init` |
 | A question about any of this | `/corpo:help <question>` |
 
@@ -64,7 +65,8 @@ raw logs of a run. You can ask for one by name: `@corpo:run-analyst why did the 
 - **Director:** does not edit plans, areas or blocks, and answers no plan's question. If a block is wrong, it says so and names
   the manager.
 - **All of them:** no commit to the main branch, no `git add -A`, no switching of another session's folder to another branch.
-  You merge into the main branch.
+  You merge into the main branch. In a project that is not set up they ask before their first commit, and `/corpo:handoff`
+  commits nothing.
 
 ## What is yours
 You approve plans, decide what happens after a missed gate, bring what only you have (data, access, a look at the screen)
