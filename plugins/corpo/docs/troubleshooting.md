@@ -1,0 +1,131 @@
+# When something is wrong
+
+Ask for `/corpo:help <what you see>`, or say "run corpo check" in any session of the project. `corpo check` changes nothing. It
+prints each known fault with a code, the fix, and the session that makes the fix. "By" below names that session:
+**init** is a new session with `/corpo:init`, **the manager** is `/corpo:manager` with the file's name, **the director** is
+`/corpo:director`.
+
+## What `corpo check` finds
+
+### The setup
+| Code | What it means, and how it comes about | The fix | By |
+|---|---|---|---|
+| `not-set-up` | There is no `.claude/corpo.json` here or on the shared branch. Either the project was never set up, or the setup is on a branch that is not merged yet; then the message names the branch | Set it up, or merge that branch into the shared branch | init, or you |
+| `config-broken` | `.claude/corpo.json` has a fault: a missing comma, an unknown key, a wrong value. The default is used in place of each faulty setting, so the wrong branch or folder may be in use | Correct what the message names; `files.md` lists the keys | init, or you |
+| `shared-branch-missing` | The branch that the settings call shared exists neither here nor on the remote: never created, renamed, or misspelt | Create it, or correct `shared_branch` | init |
+| `section-missing` | `CLAUDE.md` lacks the text between `<!-- corpo:start -->` and `<!-- corpo:end -->`, or the line `@HANDOFF.md`. Sessions then do not know the rules, or start without the present state. It also happens when the line stands in a code block, where Claude Code does not follow it | Write the section again; the line stands alone, outside code marks | init |
+| `claude-md-over-limit` | `CLAUDE.md` has more than 200 lines. Every session loads all of it, and follows a long file less well | Move what only some files need into `.claude/rules/<part>.md` with `paths:`; delete what the code already says | init, or you |
+
+### `HANDOFF.md`
+| Code | What it means, and how it comes about | The fix | By |
+|---|---|---|---|
+| `handoff-missing` | There is no `HANDOFF.md`, so no session learns the present state | Write it from the template | init |
+| `handoff-over-limit` | It has more than 150 lines or 15,000 characters, usually because finished work was left in it | Move finished work to the end of the history file, word for word | the director |
+| `handoff-row-over-limit` | The row of a plan or an area has more than 300 characters. The detail belongs in the plan | Write the row again from the status block, shorter | the director |
+
+### Plans and areas
+| Code | What it means, and how it comes about | The fix | By |
+|---|---|---|---|
+| `no-block` | A `PLAN-*.md` or `AREA-*.md` has no status block and does not say that it is finished: written by hand, or older than the setup. The director cannot see it | Its manager writes the block from the file. If the plan is finished, write DONE into its title instead | the manager |
+| `block-malformed` | The block does not have the agreed shape: a field is missing or empty, the state is an unknown word, the closing line is gone | Write the named lines again; `corpo show templates/status-block-plan.md` prints the shape | the manager |
+| `block-over-limit` | The block has more than 2,000 characters: it tells the story in place of the state | Shorten it; the story belongs in the file below it | the manager |
+| `home-missing` | The Home line names a branch that does not exist or does not hold the file: a branch was renamed, or deleted after its merge | Correct the Home line on the branch where the work goes on. A finished plan gets the state DONE | the manager |
+| `stale-block` | The block is older than the work under it: three or more commits since, or an edit that was never committed. The director reports something that is no longer true | Compare it with the git log, correct it, commit the file alone | the manager |
+| `shared-folder` | With worktrees on, a Running line puts a session into the project's main folder or names no known folder, or two sessions run in one folder. They would overwrite each other's work | One of them stops or moves to a worktree of its own; the line names the right folder | the manager |
+| `area-overlap` (a note) | A running plan changes files that an area owns, and neither block names the other. That is allowed, but both managers must know | Name the area on the plan's "Touches other plans" line, and tell the area's manager | the manager of the plan |
+
+## Situations
+
+### Two managers for one plan, or two sessions on one branch
+Close one of the two manager sessions; nothing is lost, because its knowledge is in the file, or should be. Ask it first to
+"wrap up": it then writes down what only it knows. If both edited the plan, git shows a conflict or one commit undoes the
+other: look at `git log -p -- PLAN-<topic>.md` and let the remaining manager put the block right. Two executors never share a
+folder; steps side by side each get a branch and a worktree of their own.
+
+### An executor whose context is full
+Do not start the step again from nothing. Tell the executor: "write where the step stands". It writes into the plan what is
+committed, each gate row with its number or "not run", what it tried and ruled out, and the next action. Then ask the manager
+for the next executor's start. If the same step overflows twice, it is too big: let the manager propose where to split it. If
+the session is already lost, its commits, the uncommitted files in its folder and `claude --resume` are what is left.
+
+### An executor stopped at a missed gate
+That is what it should do. The manager explains the numbers; you choose: repair, another design, accept the result as it was
+measured, or drop the step. Your words go into "Decisions in force". `example/PLAN-dashboard.md` shows such a stop.
+
+### A plan without a status block, or one written before corpo
+Start `/corpo:manager PLAN-<topic>.md`. It writes the block from the file, shows it to you and commits it.
+
+### The director shows an old state
+It reads only the blocks. Tell the plan's manager "the block is not true any more"; if that session is closed, start a new one.
+Then start a fresh director. If the state is right in one branch and wrong in another, look at the Home line: the copy on that
+branch counts.
+
+### A push was rejected
+Somebody pushed first. Claude fetches, puts its commit on top (`git rebase <remote>/<branch>`), reads the changed file again and
+pushes. Never force it. If the server does not allow pushing to the shared branch at all, the change goes to a branch
+`docs-<what>` and you merge it.
+
+### Claude asks for permission at every `corpo` command
+Allow it once for the project: `/corpo:init` offers to write `Bash(corpo *)`, `PowerShell(corpo *)` and `Skill(corpo:help)` into
+`permissions.allow` of `.claude/settings.json`. Without that, only the turn in which you typed a `/corpo:` command runs them
+without a question. The third entry is for Claude opening the help by itself.
+
+### Every session offers the setup
+The plugin has one hook that runs when you open a session in a git project that is not set up. It offers `/corpo:init` at most
+once a day in each project. **To stop it in a project,** answer "not in this project", or tell Claude "run corpo hook never".
+**To undo that,** say "run corpo hook reset". "Run corpo hook status" shows what is kept. To see it nowhere, install the plugin
+only in the projects that use it, with `--scope project`. That writes `.claude/settings.json`; commit it, or the worktrees lack it.
+
+### `corpo` is not found
+- **In your own terminal:** that is normal. The command is on the path of the shell that Claude uses in a session, not of
+  yours. Ask in a session: "run corpo check".
+- **In a session:** the plugin is not active there. `claude plugin list` in that folder shows whether it is installed and
+  enabled. If it was installed while the session was open, type `/reload-plugins` or start a new session. A plugin installed
+  with `--scope local` is off in every worktree, which is where plans live: install it again without `--scope`.
+- The skills then start the program by its path, `python3 <the plugin's folder>/tools/corpo.py`; that may ask for permission.
+
+### "corpo needs Python 3.9 or newer and found none"
+Install Python from <https://www.python.org/downloads/> and open a new terminal. On Windows, `python` can be a placeholder of the
+Microsoft Store that only prints a message; corpo notices that and looks further. Nothing else has to be installed.
+
+### Windows: "Command contains malformed syntax ... The command line is too long"
+Claude's PowerShell tool may answer this to a command as short as `corpo config`. The fault is in how Claude Code checks its
+permission rules for PowerShell on some computers (seen with Claude Code 2.1.358 and the PowerShell 7 of the Microsoft
+Store), and other programs are refused in the same way. Claude usually goes on with its Bash tool by itself; if not, tell it to.
+Without Git for Windows there is no Bash tool: then answer Claude Code's question for each command, or install it.
+
+### Commands with the names `/manager` or `/director` do something else
+A project or another plugin has a skill of the same name. This plugin's are always `/corpo:manager`, `/corpo:director` and so on.
+
+## The plugin itself
+In a terminal, not in a session:
+
+**Update:**
+
+    claude plugin marketplace update corpo-claude
+    claude plugin update corpo@corpo-claude
+
+The first line fetches the list of versions, the second one the newest version. New sessions use it; a running one after
+`/reload-plugins`. `claude plugin list` shows which version is installed. Read `CHANGELOG.md` first: if the format of the
+settings ever changes, it says so.
+
+**Uninstall:**
+
+    claude plugin uninstall corpo@corpo-claude
+    claude plugin marketplace remove corpo-claude
+
+If you installed it with `--scope project` or `--scope local`, add the same words to the first line. What can stay
+behind is `corpo/offers.json` in your Claude Code folder, with your answers to the setup's offer. Your project keeps its files; they are plain text and git holds them. To take the workflow out of a project
+as well, delete the section between the two `corpo` markers in `CLAUDE.md`, `.claude/corpo.json`, and in `.claude/settings.json`
+the permissions with `corpo` in them (and `corpo@corpo-claude`, if it stands there). Plans, areas, `HANDOFF.md` and `HISTORY.md` stay
+readable without the plugin.
+
+## Known not to work
+- **Several people sharing one `HANDOFF.md`.** The page says what one person's sessions do and what waits for that person. Two
+  people would overwrite each other's state. In a team, each person uses a shared branch of their own, such as `<initials>/dev`;
+  `/corpo:init` proposes that. A setup for a whole team is not solved in this version.
+- **Two computers without a remote.** The state travels by git. `corpo gather` sees only what was pushed and fetched, and it cannot
+  see the folders of another computer.
+- **A model or effort chosen by a skill.** A session keeps the model it was started with. Use the whole line that the skills
+  give you (`claude --model ... --effort ... "/corpo:..."`).
+- **A session that runs by itself until everything is done.** A missed gate stops the work until you decide.
