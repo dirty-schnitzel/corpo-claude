@@ -12,7 +12,7 @@ the case, name it in the proposal, and do it in part 2.
 | **`CLAUDE.md` is a symbolic link** (`git ls-files -s CLAUDE.md` begins with `120000`; in a Windows checkout it often looks like a text file that holds only a path) | Writing through it would change the file it points to. Replace the link by a real file: `@<the file it pointed to>`, an empty line, the section. Claude then loads the same text as before. How, below. |
 | **The text is in `.claude/CLAUDE.md`** | Append it there. An import counts from the file that holds it, so its last line is `@../HANDOFF.md`. Do not add a second file in the root. |
 | **Both files** | The one that holds the project's rules; else the root. |
-| **`CLAUDE.md` is not tracked or is ignored** (`git ls-files CLAUDE.md` is empty) | Somebody keeps it private, and then no worktree has it. Ask whether to commit it; if not, commit only `HANDOFF.md`, `.claude/corpo.json` and what else is new, and append the section to their private file. |
+| **`CLAUDE.md` is there, but git does not hold it** (`corpo survey` calls it private) | The user keeps it out of git: never commit a file of that name, because the merge would overwrite theirs. Append the section to their file, in the main folder, and commit the other files. Worktrees lie below that folder, so Claude Code loads it there too. |
 | **It has more than 200 lines already** | Append all the same. Say its length, that every session loads all of it and follows long files less well, and offer to sort it out in a session of its own. Do not trim it unasked. |
 | **A section between the markers is there** | Replace what is between the markers; that text belongs to the setup. |
 

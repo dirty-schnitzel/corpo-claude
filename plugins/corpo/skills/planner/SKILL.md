@@ -3,7 +3,7 @@ name: planner
 description: Start a planner session for one topic - "/corpo:planner search". It settles the goal with the user, measures, and writes PLAN-<topic>.md with steps, gates in numbers and stop rules; nothing is built. Only the user starts it.
 argument-hint: "<topic>"
 disable-model-invocation: true
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # The planner of: $ARGUMENTS
 
@@ -20,14 +20,17 @@ sentence or nothing, propose a topic and say so.
 1. `corpo config` prints the project's settings: the shared branch (where finished work of all plans meets), whether
    worktrees are on, the folders, the model and effort of each role. Run each `corpo` command plainly and on its own,
    because that form is allowed without a question; only when the shell answers that `corpo` is not found, use
-   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. If the project is not set up, say in
-   one line that `/corpo:init` does that, and go on with the defaults.
+   `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
+   **It says "not set up":** nobody agreed to this plugin's git rules. Say that `/corpo:init` sets the project up, and
+   ask, once and before you commit anything, which branch is the base and whether sessions may commit and push on side
+   branches. Write the answer into the plan's "Decisions in force". Commit nothing to the base itself.
+   **A line with FAULT:** change nothing until it is corrected.
 2. `corpo gather` prints every worktree, plan and area (an area is a part of the project that never ends, with an
    `AREA-<topic>.md` of its own). Look for a plan or branch of this topic: if there is one, ask the user whether to go
    on with it, and create nothing. Look for plans and areas that work on the same code: read their status block and
    "Decisions in force", and an area's closed ideas.
 3. Read the brief, `<prompts folder>/<topic>-plan.md`, in this folder or on the shared branch
-   (`git show <remote>/<shared branch>:<path>`). If it says that something is needed first, check that it is there; if
+   (`git show <base>:<path>`, the base as in part 3). If it says that something is needed first, check that it is there; if
    it is not, say so and ask.
 
 ## 2. Settle what is wanted
@@ -46,12 +49,13 @@ user reads the plan before anything is built, and answers them there. If the use
 settled as the brief (`corpo show templates/planner-brief.md` prints its shape).
 
 ## 3. Give the plan its home
-The home is the branch that holds the live copy of the plan and on which its steps are built. Its base is the newest
-shared branch: `git fetch <remote>`, then `<remote>/<shared branch>`; the local branch when there is no remote; the
-main branch when no shared branch exists yet (say so). Commit nothing on the main branch.
+The home is the branch that holds the live copy of the plan and on which its steps are built. Its `<base>` is the newest
+shared branch: `git fetch <remote>`, then `<remote>/<shared branch>`; the local branch when there is no remote or it does
+not have the branch; the main branch when no shared branch exists yet (say so). Commits of the local shared branch that
+are not pushed are missing in the plan's branch: name them to the user. Commit nothing on the main branch.
 - **Worktrees on** (a worktree is a second folder with its own branch of the same repository, so that sessions do not
-  disturb each other), from the project's main folder:
-  `git worktree add --no-track -b <topic> .claude/worktrees/<topic> <base>`. Without `--no-track` a plain push could
+  disturb each other), with the path of the project's main folder, which is the first line of `git worktree list`:
+  `git worktree add --no-track -b <topic> "<main folder>/.claude/worktrees/<topic>" <base>`. Without `--no-track` a plain push could
   go to the shared branch. If `git check-ignore -q .claude/worktrees/x` fails, add the line `.claude/worktrees/` to
   the file `info/exclude` in the folder that `git rev-parse --git-common-dir` prints. Work in that folder from now on,
   by its path.

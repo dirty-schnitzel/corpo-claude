@@ -49,6 +49,11 @@ the section, in place of this plugin's default, and name their skill there. Sett
 An existing `HANDOFF.md` stays: its text is kept, and missing parts of the shape in `templates/HANDOFF.md` are added.
 If it is another kind of document, or over the limits, say so and ask.
 
+**The branch where finished work meets is protected** (changes only by pull request): sessions could not write HANDOFF.md,
+areas or briefs there. Recommend a separate, unprotected branch for them, such as `<initials>/dev`, as `shared_branch`: the
+setup "for this user only" below. If they do not want one: no areas and no director, and each change of HANDOFF.md is a pull
+request; say that this is slow.
+
 **Everything is committed to `main` directly and the user wants it to stay so:** then `shared_branch` and `main_branch`
 are both `main`, and the section says that sessions commit documents there, and code too if they say so.
 
@@ -57,9 +62,9 @@ HANDOFF.md tells the state of one person's sessions. Several people sharing one 
 setup is for:
 - **For this user only (recommend it):** a shared branch of their own, such as `<initials>/dev`, made from the branch the
   team works on. HANDOFF.md, the plans and the CLAUDE.md section live on it and on the branches made from it; the team's
-  branches never see them. A pull request to the team's branch is then made from that branch's newest state, and takes
-  over the code commits (`git cherry-pick`): the workflow commits its own files apart from the code, so that this works.
-  Put these two sentences into the section's Git lines. When the team's branch has moved, it is merged into theirs.
+  branches never see them. `main_branch` is the team's branch. The section gets the Git lines "for a branch of the
+  user's own", which `templates/claude-section.md` holds: the code reaches the team by pull requests with the code commits
+  alone. The workflow commits its own files apart from the code, so that this works.
 - **For everybody:** the setup goes in through a pull request like any other change, `shared_branch` is the branch the
   team works on, and the team agrees who writes HANDOFF.md. Say that every change to it then needs what every change
   there needs.

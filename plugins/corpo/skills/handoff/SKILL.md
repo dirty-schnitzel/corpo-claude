@@ -2,7 +2,7 @@
 name: handoff
 description: Wrap up a session so that a fresh one can go on - rewrite HANDOFF.md to the present state, move finished work to the history file, or leave the state in the plan when the session works on one, then commit. Use when the user says "handoff", "update handoff", "wrap up", "I will start a new session", "the context is getting big" or asks for the prompt for the next session, and at the end of a session that changed what is true about the project.
 argument-hint: "[what the next session should do]"
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # Handoff: leave the repository so that a fresh session can go on
 
@@ -13,7 +13,14 @@ Look first: `git status --short --branch` (the branch and what is not committed)
 
 `corpo config` prints the settings: the shared branch, the folders, the limits. Run each `corpo` command plainly and
 on its own, because that form is allowed without a question; only when the shell answers that `corpo` is not found,
-use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
+use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. Two of its answers end this here:
+- **"This project is not set up":** nobody agreed to this plugin's git rules. Write no file, commit nothing, push
+  nothing. Do steps 1 and 2, then put the text that HANDOFF.md would hold into your message
+  (`corpo show templates/HANDOFF.md` prints its shape), offer to save it as a file where the user says, and name
+  `/corpo:init`, which sets the project up. (Did the user allow this session to commit on a plan's side branch, the
+  plan's own file may still be committed there.)
+- **A line with FAULT:** the branches and folders it prints may be the wrong ones. Change nothing until it is
+  corrected.
 
 ## Which kind of session is this?
 - **It works on a plan or an area** (`PLAN-*.md`, `AREA-*.md`): the state belongs into that file, not into HANDOFF.md,
@@ -55,13 +62,17 @@ characters (`limits` in the settings); if it grows past them, something in it be
    `corpo show templates/HISTORY.md` prints. Nothing is ever deleted from it. If you are not sure that something is
    finished, keep it in HANDOFF.md under the open items. Keep the file's line endings.
 5. **Commit and push** without asking, your files by name. HANDOFF.md and the history file go to the shared branch in
-   one commit; code and plans stay on their side branch. Never commit to the main branch. Without a remote there is no
-   push: say so.
+   one commit; code and plans stay on their side branch (`git push -u <remote> <branch>`). Never commit to the main
+   branch. **Uncommitted code on the main or shared branch, or on no branch at all** ("detached"): propose
+   `git switch -c <name>`, which takes the files along, wait for the yes, and commit nothing before it. (Where
+   CLAUDE.md says that code is committed there directly, that rule wins.) Without a remote there is no push: say so.
 6. **Tell the user** in at most ten lines of plain technical English: what is done, with its numbers; what comes next,
-   as which model and effort; what waits for them; and the one line to type in the new session. That session has
-   CLAUDE.md and HANDOFF.md, so most steps need one line. A step that needs more gets a file,
-   `<prompts folder>/<name>.md`: the goal, what to read, the branch, what "done" means, what to leave alone. Such a
-   file is deleted once its session is done.
+   as which model and effort; what waits for them; the line to type in the new session; and **the folder and branch to
+   start it in,** because a session loads the HANDOFF.md of the branch that its folder is on. For a plan that is its
+   home folder, otherwise a folder on `<shared>`. If this folder is on another branch, give the lines that bring it
+   there (`git switch <shared>`, `git pull --ff-only <remote> <shared>`). Most steps need one line. A step that needs
+   more gets a file, `<prompts folder>/<name>.md`: the goal, what to read, the branch, what "done" means, what to
+   leave alone. Such a file is deleted once its session is done.
 
 ## Do not
 - Do not copy this session's log into HANDOFF.md, and do not leave older "next steps" standing beside the new ones.

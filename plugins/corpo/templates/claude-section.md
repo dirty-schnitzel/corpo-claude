@@ -5,11 +5,18 @@ Every session loads this section, so it is short: under 40 lines. Copy what is i
 `<topic>` and `<step>`, which stay. Then take away what does not hold here:
 - the rows of roles that are not used, the AREA row when there are no areas, the folders that then stay empty;
 - in the Git lines every default of which the project has its own rule: write that rule in its place. A project without
-  worktrees needs no line on other sessions' folders;
-- the sentence on "the rules above it" when there are none.
+  worktrees needs no line on other sessions' folders.
+
+For a branch of the user's own in a team's repository, the first Git line is this one instead:
+
+```
+- `<shared>` is one person's own branch: their finished work, areas and HANDOFF.md meet there. Nobody commits to `<main>`,
+  the team's branch, and `<shared>` is never merged into it: a pull request starts from the newest `<main>` and takes over
+  the code commits alone (`git cherry-pick`). When `<main>` has moved, it is merged into `<shared>`.
+```
 
 With only the handoff in use, the first paragraph, one line on `/corpo:handoff`, the Git lines and the import remain.
-In `.claude/CLAUDE.md` the last line is `@../HANDOFF.md`.
+In `.claude/CLAUDE.md` the last line is `@../HANDOFF.md`. Without a remote, leave out `<remote>/`.
 
 ```
 <!-- corpo:start -->
@@ -35,14 +42,16 @@ A change that fits one session needs no role: an ordinary session makes it, on a
 - Finished work meets on `<shared>`. Nobody commits to `<main>`: the user merges `<shared>` into it.
 - Sessions work on side branches. They commit and push there without asking once the tests are green (`<test command>`),
   files by name, never `git add -A`.
-- Changes to documents alone, HANDOFF.md included, go straight to `<shared>`.
+- Changes to documents alone, HANDOFF.md included, go straight to `<shared>`. Only a plan and the log of an open round
+  stay on their own branch.
 - Another session may be working in any folder: never switch its branch, never touch its uncommitted files.
 
 **Where things are:** a plan in the root of its own branch, an area on `<shared>`; reports of closed steps in
 `<reports>/`, logs of rounds in `<area logs>/`, briefs for planners in `<prompts>/`, finished work in `<history>`. The
 models, branches and limits are in `.claude/corpo.json`.
 
-**The present state,** rewritten at the end of a session, never extended:
+**The present state,** rewritten at the end of a session, never extended. If this folder is not on `<shared>`, the text
+below may be old: read `git show <remote>/<shared>:HANDOFF.md` instead.
 
 @HANDOFF.md
 <!-- corpo:end -->

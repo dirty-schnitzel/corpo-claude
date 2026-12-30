@@ -3,7 +3,7 @@ name: init
 description: Set a project up for corpo, or repair or change the setup - "/corpo:init". It studies the project without changing anything, asks what only the user knows, proposes the setup on one page, and writes it on a branch of its own after the user's OK. Only the user starts it.
 argument-hint: "[what you want from it]"
 disable-model-invocation: true
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # Set this project up
 
@@ -41,7 +41,8 @@ Start with `corpo config` and `git status --short --branch`. In these cases the 
 | **No git repository, or no commit yet** | Plans live on branches, so git and a first commit are needed. Say so and offer to run `git init`, write a `.gitignore` that fits and commit what is there. Do it only on their yes, then go on. |
 | **An empty project** (a README at most) | There is nothing to study. Ask what will be built, by whom, and what comes first; propose the smallest setup and the brief for a first plan. |
 | **`corpo config` finds the settings** | The project is set up: never set it up again. Run `corpo check --no-fetch`, show the settings that differ from the defaults and each fault in plain words, and ask what to repair or change. What they choose is written as in part 2, and only that. |
-| **It names a branch with settings that has not been merged,** or there is a branch `corpo-setup` | A setup was begun. Compare it with its base (`git diff --stat <base>...corpo-setup`), say what is done and what is missing, and offer: finish it, or merge it as it is. Delete nothing. |
+| **It says that a colleague may have a setup** on a fetched branch | Study all the same, and ask in part 1c whose it is. Theirs: recommend a setup of the user's own beside it (a shared branch with another name), since two people cannot share one HANDOFF.md; joining it means `git switch <that branch>` and no setup. The user's own, from another computer: the same line, and nothing else is to do |
+| **It names a local branch with settings that has not been merged,** or there is a branch `corpo-setup` | A setup was begun. Compare it with its base (`git diff --stat <base>...corpo-setup`), say what is done and what is missing, and offer: finish it, or merge it as it is. Delete nothing. |
 | **Uncommitted files, a merge or rebase under way** | Leave them as they are, and say that part 2 will use a folder of its own. |
 
 ## Part 1b: study
@@ -83,12 +84,14 @@ be a possible answer. Then stop and wait. Leave out what `$ARGUMENTS` or the stu
    worktree, a second folder with its own branch of the same repository.
 3. **Who merges, and where does finished work meet?** When there is only `main`: recommend a branch such as `dev`, where
    finished work of all sessions meets and which they merge into `main`, also in a small project: sessions commit without
-   asking, and `main` then holds only what the user has looked at. When there is one like it: recommend that one. When
-   others work here too: is this setup for everybody, or only for this user?
+   asking, and `main` then holds only what the user has looked at. When there is one like it: recommend that one, and ask
+   whether sessions may push to it directly or a rule on the server forbids that. When others work here too: is this
+   setup for everybody, or only for this user?
 4. **What can only one session use at a time?** A device, a staging server, a database, this machine during a speed
    measurement, the user's own time.
-5. **Does their account have Fable?** It is a stronger model than Opus; when it is there, use it for planning
-   (`"roles": {"planner": {"model": "fable"}}` in the settings). If they do not know: no.
+5. **Which models does their account have?** (`/model` lists them.) Recommend Opus for every role, and Fable, which is
+   stronger, for planning when it is there. Without Opus: Sonnet for every role. What differs from Opus goes into the
+   settings, `"roles": {"planner": {"model": "fable"}}`. If they do not know, take the model of this session.
 6. **Should colleagues be offered the plugin through this repository?** Recommend no while one person tries it out. Yes
    puts it into the project's `.claude/settings.json`; a colleague who trusts the folder then has the source of the
    plugin, and installs it once in their clone: `claude plugin install corpo@corpo-claude --scope project`.
@@ -101,14 +104,16 @@ Work by `choose.md` and `claude-md.md`. Write **one** proposal, on one screen or
 4. **First plans,** if any: the topic, the goal in the user's words, what must be measured first.
 5. **Rules files,** if any: the file, its `paths:`, its lines.
 6. **Settings:** the whole text of `.claude/corpo.json`, a word on each key that is not a branch.
-7. **Permissions:** `Bash(corpo *)`, `PowerShell(corpo *)` and `Skill(corpo:help)` in `permissions.allow` of the project's
+7. **Permissions:** `Bash(corpo *)` and `Skill(corpo:help)` in `permissions.allow` of the project's
    `.claude/settings.json`, because otherwise every session asks before each `corpo` command: it is a small program that
-   reads the plans and git, and moves a closed step's report into a file. The third lets Claude open this plugin's help by
+   reads the plans and git, and moves a closed step's report into a file. The second lets Claude open this plugin's help by
    itself when somebody asks about the workflow; it changes nothing. Recommend them; the user decides.
 8. **CLAUDE.md:** where the text goes, what happens to what is there (nothing is removed), and the exact text to be
    added, in a code block.
 9. **Where it is written:** the branch `corpo-setup` (or a name that the project's rules ask for), its base, in this
-   folder or in one of its own, whether `dev` is created, whether you push; and the list of files.
+   folder or in one of its own, whether `dev` is created, whether you push; and the list of files. Name each file that
+   git ignores here and that you would add all the same (`git add -f`), and each that the user keeps out of git
+   (`corpo survey` calls them private): such a file is never committed. Say what goes where instead, as `write.md` has it.
 10. **What you noticed and leave alone,** only when it matters to them: one line each.
 
 End with the question for their OK, and say that they can change any line. Write nothing yet. If they change something,

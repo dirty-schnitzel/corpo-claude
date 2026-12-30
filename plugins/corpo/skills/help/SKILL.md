@@ -2,7 +2,7 @@
 name: help
 description: Answers questions about the corpo way of working - its planner, manager, executor, director and handoff sessions, PLAN-*.md and AREA-*.md files, status blocks, gates, HANDOFF.md, .claude/corpo.json - and says which /corpo command fits now. Use it when the user asks how this workflow goes, which session or command to use for something, who writes or decides what, what to do when a plan, step, status block or session of it is stuck or wrong, or why corpo itself misbehaves. Not for questions about the project's code, nor for doing the work itself.
 argument-hint: "[a question]"
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # Help with this way of working
 
@@ -38,7 +38,7 @@ Run `corpo config`, `corpo gather --no-fetch` and `corpo check --no-fetch`. Then
 
 | What the output shows | The command |
 |---|---|
-| Not set up | `claude --model opus --effort high "/corpo:init"`. If a branch has settings that are not merged: that branch is to be merged first |
+| Not set up | `claude --model opus --effort high "/corpo:init"`. If one of the user's branches has settings that are not merged: that branch is to be merged first |
 | Faults in the settings or in `CLAUDE.md` | `/corpo:init` |
 | Two or more plans or areas wait on the user, or faults in several files | `/corpo:director`, if the project uses one |
 | A fault in one plan or area, or it waits on the user's decision | its manager |
@@ -53,7 +53,7 @@ Run `corpo config`, `corpo gather --no-fetch` and `corpo check --no-fetch`. Then
 |---|---|
 | which command or session, who does what, whether something is a plan or a small change, small projects | `docs/roles.md` |
 | a file, a limit, a setting in `corpo.json`, a git rule, where something belongs | `docs/files.md` |
-| something wrong, missing, stuck or refused; the offer at the start; updating, uninstalling, teams | `docs/troubleshooting.md` |
+| something wrong, missing, stuck or refused; two sessions or managers in each other's way; the offer at the start; updating, uninstalling, teams | `docs/troubleshooting.md` |
 | why it is so, what it costs, whether it is worth it here | `docs/why.md` |
 | what a good plan, area, round or report looks like | `docs/example/README.md`, then the one file that it names |
 | exactly how a role does something | `skills/<role>/SKILL.md`; for a manager also `skills/manager/plan.md` or `area.md` |

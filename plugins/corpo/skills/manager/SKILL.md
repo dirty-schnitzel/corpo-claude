@@ -3,7 +3,7 @@ name: manager
 description: Start or resume the manager session of one plan or area - "/corpo:manager PLAN-search.md" or "/corpo:manager AREA-search.md". It stays beside the work, records the user's decisions and keeps the file's status block true. Only the user starts it.
 argument-hint: "PLAN-<topic>.md | AREA-<topic>.md"
 disable-model-invocation: true
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # The manager of: $ARGUMENTS
 
@@ -22,15 +22,19 @@ what waits is written into the file when it happens, not at the end.
   `corpo show skills/manager/area.md`: it prints what is specific to your file, and it is half of your instructions.
 - The settings: `corpo config` (branches, folders, limits, the model and effort of each role). Run each `corpo`
   command plainly and on its own, because that form is allowed without a question; only when the shell answers that
-  `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. If the
-  project is not set up, say in one line that `/corpo:init` does that, and go on with the defaults.
+  `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
+- **It says "not set up":** nobody agreed to this plugin's git rules. Say that `/corpo:init` sets the project up. An
+  area needs that first, because its file is changed on the shared branch. For a plan look in its "Decisions in force"
+  whether sessions may commit and push on side branches, and on which base; if that is not there, ask once and write
+  it down.
+- **A line with FAULT:** change nothing until it is corrected, because a branch or folder may be the wrong one.
 
 ## Start
 1. **Find the live copy.** The block's **Home** line names the branch and folder that hold it; `corpo gather` prints
    every plan and area from its home and says which other copies are older. Never work on a copy elsewhere. Work in
    the home folder by its path; do not switch the branch of the folder you were started in. If there is no such file
-   anywhere: a new area is opened as area.md says; for a plan, name the plans there are, and that `/corpo:planner
-   <topic>` writes a new one.
+   anywhere: a new area is opened as area.md says; for a plan, name the plans there are, and that
+   `/corpo:planner <topic>` writes a new one.
 2. **Read the top of the file** through `<!-- /status -->`, its "Decisions in force", its list of steps or rounds, and
    the section that is open. **Do not read the file whole:** search it when a question needs the rest.
 3. **Compare the block with what happened:** the commits on the home branch since the block last changed, uncommitted
@@ -50,11 +54,11 @@ It is the first thing under the title, in exactly the shape that `corpo show tem
 - **When a step or round starts and when it ends the block must change,** also when nobody tells you: at each message
   of the user, look with `git log` whether the work has moved since your last look. The director trusts the block and
   does not read further.
-- **Commit it at once, the file alone:** `git -C <home folder> commit -m "<subject>" -- <the file>`, then push. An
-  executor may have uncommitted work in the same folder: never `git add -A` there. Read the file again before each
-  edit; the executor writes its report into it. (An area's file is normally on the shared branch, where area.md says
-  how it is changed.) Without a remote, "push" is skipped here and everywhere below: say so
-  once.
+- **Commit it at once, the file alone:** `git -C <home folder> commit -m "<subject>" -- <the file>`, then
+  `git push <remote> <branch>`. An executor may have uncommitted work in the same folder: never `git add -A` there.
+  Read the file again before each edit; the executor writes its report into it. (An area's file is normally on the
+  shared branch, where area.md says how it is changed.) Without a remote, "push" is skipped here and everywhere below:
+  say so once.
 - **HANDOFF.md is not yours.** The director writes its rows from the blocks. What another plan or area must know goes
   on your "Touches" or "Blocked by" line. (If the project works without a director, `roles.director.use` false, do
   write your own row, the way `corpo show skills/handoff/shared-branch.md` prints.)

@@ -3,7 +3,7 @@ name: director
 description: One status table over every running plan and area - its state, who works on it, what the user owes it, what blocks it - then the user's actions in order and how the plans affect each other. Afterwards it brings HANDOFF.md's rows up to date. Only the user starts it, with "/corpo:director", in a fresh session.
 argument-hint: "[a question]"
 disable-model-invocation: true
-allowed-tools: Bash(corpo *), PowerShell(corpo *)
+allowed-tools: Bash(corpo *)
 ---
 # The director: everything that runs, on one screen
 
@@ -29,6 +29,7 @@ question; only when the shell answers that `corpo` is not found, use `python3 "$
 - **Read nothing else of a plan.** Plans are long, and the blocks are the agreement. If a block does not say what you
   need, say so in the report: the repair is a better block, not a director that reads plans. One fact that decides
   something goes to the agent `corpo:sonnet-helper`, or through the user to that plan's manager.
+- **A fault in `.claude/corpo.json`:** report, name it first, and write nothing: the shared branch may be the wrong one.
 - **Nothing to show:** if the project is not set up, say in one line that `/corpo:init` does that, and report what the
   output shows all the same. If there is no plan, say so, and that `/corpo:planner <topic>` starts one.
 

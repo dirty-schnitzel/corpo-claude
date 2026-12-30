@@ -36,8 +36,9 @@ from the status block and the list of steps; read nothing more for it.
 
 **Steps side by side:** only when they change different files and at most one of them needs a resource that only one
 can use. Each gets a branch and worktree of its own off the home branch
-(`git worktree add --no-track -b <topic>-<step> .claude/worktrees/<topic>-<step> <home branch>`), named in its prompt
-and on the Running line. After each, on the user's word, you merge that branch into the home branch.
+(`git worktree add --no-track -b <topic>-<step> "<main folder>/.claude/worktrees/<topic>-<step>" <home branch>`; the
+main folder is the first line of `git worktree list`), named in its prompt and on the Running line. After each, on the
+user's word, you merge that branch into the home branch.
 
 If the project works without executors (`roles.executor.use` false), the user has the step built in a session of their
 own: give them the step's prompt to paste.
@@ -60,8 +61,10 @@ A step is closed when every gate row is met, or the user accepted the result as 
 an open question is not closed. File the report without asking, as soon as no executor is writing to the plan, because
 a plan that keeps every report becomes too long to read, and what binds later steps gets lost inside them.
 1. Add what binds later steps or other plans to "Decisions in force".
-2. Move the report word for word into its own file, `<reports folder>/<topic>/step-<n>.md`. First the dry run; read
-   the first and last line it prints, then the same without `--dry-run`:
+2. Move the report word for word into its own file, `<reports folder>/<topic>/step-<n>.md`. First the dry run: "stays
+   next" must be the next step's heading or the plan's next part. If it still belongs to the report, a heading inside
+   the report ends the move too early: add `--until` with the first line that stays. Then the same without
+   `--dry-run`:
 
        corpo file-step <home folder>/PLAN-<topic>.md --from "#### Step <n>: report" --title "Step <n>" --dry-run
 
@@ -72,8 +75,8 @@ a plan that keeps every report becomes too long to read, and what binds later st
 5. Tell the user in one line, and give the start of the next step.
 
 ## When the last step is closed
-1. **Hand over what outlives the plan:** decisions that still bind, tools worth keeping, ideas and faults left open, and
-   what was ruled out, with its numbers.
+1. **Hand over what outlives the plan:** decisions that still bind, tools worth keeping, ideas and faults left open,
+   and what was ruled out, with its numbers.
    - An area owns this code: write it into the plan as a section "Handed to AREA-<topic>.md", under these four
      headings, and name the area on the "Touches other plans" line. You do not edit the area's file. Give the user the
      line for its manager: `/corpo:manager AREA-<topic>.md`, then "take over PLAN-<topic>.md".
@@ -83,7 +86,13 @@ a plan that keeps every report becomes too long to read, and what binds later st
      `corpo show skills/handoff/shared-branch.md` prints how.
 2. The block: DONE and the date, Now "closed", Running "nobody", Next what remains outside the plan and where it went.
 3. Tell the user what to merge: the home branch into the shared branch. The user merges, or tells you to; nobody
-   commits to the main branch.
+   commits to the main branch. **When CLAUDE.md says that the shared branch is the user's own** (a team's repository),
+   the team gets the code by a pull request. Offer to prepare it: a branch from `<remote>/<main>` in a worktree of its
+   own, the plan's code commits in their order (`git cherry-pick`;
+   `git log --reverse --oneline <remote>/<main>..<home branch>` shows them, without those of plans, reports and other
+   documents of this workflow), the tests, a push.
 4. After the merge, on the user's word: the Home line in the shared branch's copy names the shared branch, since the
-   old home is about to go; then `git worktree remove <folder>` and `git branch -d <branch>`. Both refuse when
-   something would be lost: then ask, do not force.
+   old home is about to go. Then look at `git -C <folder> status --short --ignored`: `git worktree remove <folder>`
+   refuses when files are uncommitted, but **what git ignores it deletes without a word,** such as an `.env`, outputs
+   or another worktree inside. Name to the user what would go, and wait for their answer. Then remove it, and
+   `git branch -d <branch>`. If one refuses, ask; do not force.
