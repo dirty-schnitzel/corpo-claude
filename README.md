@@ -29,8 +29,8 @@ A **gate** is what holds it together: each step has a table of numbers, written 
 it is done. When a number is missed, the session stops and you decide.
 
 ## Install
-You need git, Python 3.9 or newer (nothing else is installed) and Claude Code 2.1.292 or newer (built and tested with 2.1.358).
-It is written for Windows, macOS and Linux, but has only been run on Windows so far.
+You need git 2.23 or newer, Python 3.9 or newer (nothing else is installed) and Claude Code 2.1.292 or newer (built and tested
+with 2.1.358). It is written for Windows, macOS and Linux, but has only been run on Windows so far.
 
 In a terminal, **in the folder of your project**. bash, zsh, PowerShell 7:
 
@@ -45,8 +45,8 @@ An older Claude Code does not know this line; it takes [two](plugins/corpo/docs/
 This installs it for you, in all your projects, and changes none of them: a project is set up only by `/corpo:init`, after
 your yes. In a git project that is not set up it offers that once a day, until you answer "not in this project". To look
 at it in one folder only, add `--scope local` after `install corpo`; it is then off everywhere else, also in the worktrees (the
-extra folders that plans are built in). `--scope project` writes it into the project's `.claude/settings.json`, for everybody
-who works there.
+extra folders that plans are built in). For everybody who works in a project there are
+[two other lines](plugins/corpo/docs/troubleshooting.md#the-plugin-itself).
 
 ## What happens then
 Claude Code may first ask whether you trust the folder ("No, exit" is preselected). Then `/corpo:init` looks at your project
@@ -54,7 +54,11 @@ and changes nothing, asks at most six questions, all at once, and proposes a set
 finished work meets on, what is added to `CLAUDE.md`. That may be "you do not need this". After your yes it writes the setup on a
 branch of its own, which you merge. Nothing existing is removed, and a file that you keep out of git stays out of it.
 
-Until then nobody agreed to its git rules: in a project that is not set up, `/corpo:handoff` commits nothing, and the other roles
+**Once it is set up, sessions commit and push without asking:** code to side branches, documents such as `HANDOFF.md` and areas to
+the shared branch, never to your main branch. Plans and `HANDOFF.md` hold your words, so whoever can read the remote can read
+them. The proposal asks about that; with `"push": false` everything stays on your computer until you push.
+
+Before your yes nobody agreed to its git rules: in a project that is not set up, `/corpo:handoff` commits nothing, and the other roles
 ask before their first commit.
 
 ## A day with it
@@ -98,7 +102,10 @@ If you installed it with `--scope local` or `--scope project`, add that to the `
 
 ## Known limits
 - `HANDOFF.md` describes one person's sessions. In a team each person uses a shared branch of their own and hands code to
-  the team by pull requests; a common one is not solved in this version.
+  the team by pull requests; a common one is not solved in this version. When a clone brings a colleague's setup along, a session
+  says whose it is and asks before it changes their files.
+- With a fork it works on the fork only; where the team's branch comes in is a line in your `CLAUDE.md`.
+- A bare repository with worktrees and `git init --separate-git-dir` are not supported.
 - It does not save tokens. It costs some, and your attention: you approve the plans, decide at missed gates, and merge
   ([the numbers](plugins/corpo/docs/why.md)).
 - Nobody has run it on macOS or Linux yet. If something does not work there, please open an issue.
