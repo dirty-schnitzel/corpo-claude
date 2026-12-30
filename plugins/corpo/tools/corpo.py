@@ -12,11 +12,12 @@ import os
 import sys
 
 COMMANDS = {            # name: (module in corpolib, one line for --help)
+    "survey": ("survey", "the facts that decide a setup: size, people, pace, busy folders, branches, files for agents"),
     "gather": ("gather", "print the state of every worktree, plan and area, read from git and the status blocks"),
     "check": ("check", "look for known faults in the project's setup and say how to fix each"),
     "file-step": ("file_step", "move a closed step's report out of its plan, word for word"),
     "stats": ("stats", "how this project's Claude Code sessions use their context, as totals only"),
-    "show": ("show", "print one of the plugin's own files: a template, a page of its docs, a part of a skill"),
+    "show": ("show", "print the plugin's own files: a template, a page of its docs, a part of a skill"),
     "config": ("config", "print the project's settings: .claude/corpo.json with the defaults filled in"),
     "hook": ("hook", "the offer to set a project up: session-start | never | reset | status"),
 }

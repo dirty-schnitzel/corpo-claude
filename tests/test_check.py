@@ -95,6 +95,21 @@ class Check(helper.Case):
         repo = self.project(**{"PLAN-a.md": helper.plan("a", "nowhere")})
         self.assertFault(repo, "home-missing", "`nowhere`, which does not exist", "/corpo:manager PLAN-a.md")
 
+    def test_an_area_of_a_setup_that_is_not_merged_yet_has_a_home(self):
+        repo = helper.Repo(self.tmp / "p", branch="main")
+        repo.commit("First", {"a.py": "1"})
+        repo.git("branch", "dev")
+        side = repo.worktree("setup", "corpo-setup")
+        helper.set_up(side, **{"AREA-a.md": helper.area("a")})
+        self.assertEqual(self.codes(side), [])
+        repo.git("checkout", "--quiet", "dev")
+        repo.git("merge", "--quiet", "corpo-setup")
+        self.assertEqual(self.codes(repo), [])
+        repo.git("rm", "--quiet", "AREA-a.md")
+        repo.commit("Gone")
+        side.commit("Changed", {"AREA-a.md": helper.area("a", Now="round 1")})
+        self.assertEqual(self.codes(side), ["home-missing"])        # the setup has arrived, so this is a loss
+
     def test_stale_block_after_commits(self):
         repo = self.project()
         side = repo.worktree("a", "a")

@@ -99,10 +99,11 @@ def offer(repo: Repository, data: str) -> dict:
     context = f"""\
 The corpo plugin is installed, and this project ({repo.top}) is not set up for it. corpo is a way of working in which a
 plan, its manager, its executors and a director are separate Claude Code sessions that share their state in files.
+If the user's first message is /corpo:init, this session is the setup: forget this note.
 
 Do what the user asks first, as you would without this note. At the end of your first reply, offer the setup in one or
-two sentences: it asks a few questions and writes a few files, and it runs in a session of its own, which the user
-starts in a new terminal in this folder with
+two sentences: it looks at the project, asks a few questions and proposes what fits, which may be nothing; it writes
+nothing before the user agrees. It runs in a session of its own, started in a new terminal in this folder with
     {START}
 Mention that they can answer "not in this project". Do not start the setup yourself, and do not bring it up again in
 this session.

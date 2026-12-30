@@ -14,7 +14,8 @@ It changes nothing. The codes, for the skills that call this:
   no-block               a plan or area file without a status block that does not say at its top that it is finished
   block-malformed        a status block without the agreed shape: a missing field, an unknown state, no closing line
   block-over-limit       a status block over `limits.status_block_chars`
-  home-missing           the Home line names a branch that does not exist or does not hold the file
+  home-missing           the Home line names a branch that does not exist or does not hold the file (not said of what a
+                         setup wrote for the shared branch, as long as the setup is not merged)
   stale-block            a status block older than the work under it (the rule is at `stale` below)
   shared-folder          with `worktrees` on: a session that runs in the main checkout or in no worktree's folder, or
                          two of them that name the same folder
@@ -171,7 +172,7 @@ def document_faults(p: Project, d: Document) -> List[Fault]:
         out.append(Fault("block-over-limit", "fault", d.name, f"The status block of {d.name} has {size:,} characters; "
                          f"the limit is {limit:,}.", f"Shorten it; the detail belongs in the {what} file under it.",
                          manager(d)))
-    if d.homeless:
+    if d.homeless and not awaits_the_setup(p, d):
         out.append(Fault("home-missing", "fault", d.name, f"The live copy of {d.name} cannot be found: {d.homeless}. "
                          f"The newest copy is in {d.best.place}.", "Correct the Home line on the branch where the "
                          f"{what} goes on.", manager(d)))
@@ -180,6 +181,13 @@ def document_faults(p: Project, d: Document) -> List[Fault]:
         out.append(Fault("stale-block", "fault", d.name, f"The status block of {d.name} may be out of date: {old}.",
                          "Bring the block up to date and commit the file alone.", manager(d)))
     return out
+
+
+def awaits_the_setup(p: Project, d: Document) -> bool:
+    """Whether the file was written by a setup that is not merged yet: its home, the shared branch, gets it with the
+    settings of this folder."""
+    return (p.settings.here and d.best.worktree is p.here and p.branch_name(d.block.home) == p.shared
+            and p.shared_ref is not None and p.shared_text(FILE) is None and p.shared_text(d.name) is None)
 
 
 def stale(p: Project, d: Document) -> Optional[str]:
