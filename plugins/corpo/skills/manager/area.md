@@ -19,6 +19,9 @@ its result, what waits on the user. Then the open ideas in the order you would t
 of the table; read them all the same, since they are what you must not propose. `corpo gather` says at its end which
 plans work on files that the area owns.
 
+If the best version is "not measured yet", because `/corpo:init` wrote the file, the area is not open yet: settle with the
+user what is missing and run the measure once, as "Opening an area" below says, before the first round.
+
 ## Where the file lives, and how to change it
 An area outlives every branch, so its live copy is normally on the shared branch, and you change it there. That is a
 folder which everybody uses: `corpo show skills/handoff/shared-branch.md` prints which folder to work in (the main

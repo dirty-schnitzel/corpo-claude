@@ -20,7 +20,8 @@ so changes to its documents are small, committed by name and pushed at once. `<s
 5. **The push is rejected** because somebody was faster: fetch, `git rebase <remote>/<shared>`, read the file again
    (your change may no longer be true), push. Never force. If the server does not let you push to it, push to a branch
    `docs-<what>` and tell the user to merge it.
-6. **The shared branch does not exist, or it is the main branch:** commit nothing to the main branch. On a side
+6. **The shared branch does not exist, or it is the main branch:** if the project's CLAUDE.md says that documents are
+   committed to it directly, steps 1 to 5 hold for it. Otherwise commit nothing to the main branch. On a side
    branch, change the file there and say so; otherwise show the user the text. Say that `/corpo:init` sets a shared
    branch up.
 
