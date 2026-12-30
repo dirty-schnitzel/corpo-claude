@@ -71,15 +71,20 @@ session; (b) changes nothing in the order, but a customer can see a wrong balanc
    - **Needs from you:** a bold verb first (**Decide:**, **Merge**, **Start step 2:**, **Supply**), then the thing;
      "Nothing" when nothing. The options are the block's own, with whose recommendation it is.
    - Rows in this order: waiting for you, can proceed, next in line, waiting on something else, done.
-3. **The areas' table,** when there are areas: `Area | State | Now | Needs from you`, with 🟠 **Waiting for you**, 🟢
-   **Active**, ⚪ **Quiet**. Leave out retired ones.
+3. **The areas' table,** when there are areas, never mixed with the plans: `Area | State | Now | Needs from you`, with 🟠
+   **Waiting for you** when the block names something that holds work up, 🔴 **Waiting on <...>**, 🟢 **Active**, ⚪
+   **Quiet** (also when its block has a wish that holds nothing up). **Now** is the open round with its stage, else the
+   last round with its result. Leave out retired ones.
 4. **One short paragraph per decision** that needs more than its cell: `**<Plan>, <step>:**` and what the block says.
    Do not turn the options into a different question.
 5. **To note,** only when there is something. What is true of two or more of them together:
    - two "Needs" lines that name the same resource (a device, a staging server, the user's time): a conflict; name the
      order;
    - a speed measurement while another session computes on the same machine;
-   - code that two of them change: the "Touches" lines and the overlaps in the output that neither block names;
+   - code that two of them change: the "Touches" lines, and the last section of the output, which lists the files that
+     an area owns and a plan works on. Name the files. If neither block names the other, both managers must be told; if
+     they do, say only what is still open: which of them goes first;
+   - a plan that is DONE and hands something to an area whose block does not show that it was taken over;
    - a branch far behind the shared branch, or with work that it lacks: which merge to ask for, and when;
    - a chain of plans that wait for each other: where it starts;
    - the order against the priorities in HANDOFF.md. This is your own judgement: give it as advice, a line or two

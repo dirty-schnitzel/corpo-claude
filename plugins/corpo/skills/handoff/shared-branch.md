@@ -11,7 +11,9 @@ so changes to its documents are small, committed by name and pushed at once. `<s
    - edit there; `git -C .claude/worktrees/tmp-shared commit -m "<subject>" -- <files>` (a new file needs
      `git add <file>` first)
    - `git -C .claude/worktrees/tmp-shared push <remote> HEAD:<shared>`, then
-     `git worktree remove .claude/worktrees/tmp-shared`
+     `git worktree remove .claude/worktrees/tmp-shared`, also when you expect to need it again: a folder left behind
+     stands in the way of the next session. If you find one, remove it when its `git status` is clean and
+     `git log <remote>/<shared>..HEAD` in it is empty; otherwise leave it and take another name for yours
 4. **There is no remote:** the same without fetch, pull and push. In step 3 check the branch out itself:
    `git worktree add .claude/worktrees/tmp-shared <shared>`. If a folder with uncommitted files already has it, commit
    there, only your files by name, and only if they were not edited before you came.

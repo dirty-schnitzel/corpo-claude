@@ -72,12 +72,18 @@ a plan that keeps every report becomes too long to read, and what binds later st
 5. Tell the user in one line, and give the start of the next step.
 
 ## When the last step is closed
-1. The block: DONE and the date, Now "closed", Running "nobody", Next what remains outside the plan. Say in "Decisions
-   in force" where the leftovers went: an area that owns this code (tell the user to give them to its manager), or
-   HANDOFF.md's open items. You add them there yourself, the only time you write in that file;
-   `corpo show skills/handoff/shared-branch.md` prints how.
-2. Tell the user what to merge: the home branch into the shared branch. The user merges, or tells you to; nobody
+1. **Hand over what outlives the plan:** decisions that still bind, tools worth keeping, ideas and faults left open, and
+   what was ruled out, with its numbers.
+   - An area owns this code: write it into the plan as a section "Handed to AREA-<topic>.md", under these four
+     headings, and name the area on the "Touches other plans" line. You do not edit the area's file. Give the user the
+     line for its manager: `/corpo:manager AREA-<topic>.md`, then "take over PLAN-<topic>.md".
+   - No area owns it, but the work will go on after the plan in small improvements: recommend that the user opens one
+     with the same line. An area is a part of the project that never ends, improved in rounds.
+   - Otherwise the open items go to HANDOFF.md. You add them there yourself, the only time you write in that file;
+     `corpo show skills/handoff/shared-branch.md` prints how.
+2. The block: DONE and the date, Now "closed", Running "nobody", Next what remains outside the plan and where it went.
+3. Tell the user what to merge: the home branch into the shared branch. The user merges, or tells you to; nobody
    commits to the main branch.
-3. After the merge, on the user's word: the Home line in the shared branch's copy names the shared branch, since the
+4. After the merge, on the user's word: the Home line in the shared branch's copy names the shared branch, since the
    old home is about to go; then `git worktree remove <folder>` and `git branch -d <branch>`. Both refuse when
    something would be lost: then ask, do not force.
