@@ -25,6 +25,8 @@ works() {
 }
 
 if [ "${OS:-}" = Windows_NT ]; then
+  # Python wants a Windows path. Git Bash rewrites /c/... by itself, but not where MSYS_NO_PATHCONV is set.
+  windows=$(cygpath -m "$tool" 2>/dev/null) && tool=$windows
   PYTHON_MANAGER_AUTOMATIC_INSTALL=false      # "py" must not download a Python just because it was asked
   export PYTHON_MANAGER_AUTOMATIC_INSTALL
   works python && exec python "$tool" "$@"

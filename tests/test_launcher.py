@@ -53,6 +53,12 @@ class Launcher(helper.Case):
         code, out, _ = self.run_it([SH, str(self.plugin / "bin" / "corpo"), "x"])       # a path as the system writes it
         self.assertEqual((code, out), (7, "['x']"))
 
+    @unittest.skipUnless(SH and WINDOWS, "only Git Bash rewrites paths")
+    def test_sh_where_git_bash_must_not_rewrite_paths(self):
+        code, out, err = self.run_it([SH, "-c", '"$(cygpath -u "$0")" x', str(self.plugin / "bin" / "corpo")],
+                                     MSYS_NO_PATHCONV="1")
+        self.assertEqual((code, out), (7, "['x']"), err)
+
     @unittest.skipUnless(SH, "needs sh")
     def test_sh_steps_over_a_placeholder(self):
         first = "python" if WINDOWS else "python3"
