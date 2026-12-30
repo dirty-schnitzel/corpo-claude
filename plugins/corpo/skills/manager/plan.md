@@ -36,8 +36,8 @@ from the status block and the list of steps; read nothing more for it.
 
 **Steps side by side:** only when they change different files and at most one of them needs a resource that only one
 can use. Each gets a branch and worktree of its own off the home branch
-(`git worktree add --no-track -b <topic>-<step> "<main folder>/.claude/worktrees/<topic>-<step>" <home branch>`; the
-main folder is the first line of `git worktree list`), named in its prompt and on the Running line. After each, on the
+(`git worktree add --no-track -b <topic>-<step> "<main folder>/.claude/worktrees/<topic>-<step>" <home branch>`;
+`corpo config` prints the main folder), named in its prompt and on the Running line. After each, on the
 user's word, you merge that branch into the home branch.
 
 If the project works without executors (`roles.executor.use` false), the user has the step built in a session of their
@@ -87,8 +87,9 @@ a plan that keeps every report becomes too long to read, and what binds later st
 2. The block: DONE and the date, Now "closed", Running "nobody", Next what remains outside the plan and where it went.
 3. Tell the user what to merge: the home branch into the shared branch. The user merges, or tells you to; nobody
    commits to the main branch. **When CLAUDE.md says that the shared branch is the user's own** (a team's repository),
-   the team gets the code by a pull request. Offer to prepare it: a branch from `<remote>/<main>` in a worktree of its
-   own, the plan's code commits in their order (`git cherry-pick`;
+   the team gets the code by a pull request. Offer to prepare it: a branch from `<remote>/<main>` (with a fork, from the
+   branch of the team's remote that CLAUDE.md names) in a worktree of its own, the plan's code commits in their order
+   (`git cherry-pick`;
    `git log --reverse --oneline <remote>/<main>..<home branch>` shows them, without those of plans, reports and other
    documents of this workflow), the tests, a push.
 4. After the merge, on the user's word: the Home line in the shared branch's copy names the shared branch, since the

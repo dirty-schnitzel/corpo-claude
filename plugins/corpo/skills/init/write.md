@@ -12,12 +12,11 @@ ask.
 4. The branch `corpo-setup`, or the name that was agreed:
    - **The folder is clean, on the main or shared branch, and no other session works in it:**
      `git switch --no-track -c corpo-setup <base>`.
-   - **Otherwise** in a folder of its own, which leaves theirs as it is (`<main folder>` is the path in the first line
-     of `git worktree list`):
+   - **Otherwise** in a folder of its own, which leaves theirs as it is (`corpo config` prints `<main folder>`):
      `git worktree add --no-track -b corpo-setup "<main folder>/.claude/worktrees/corpo-setup" <base>`. Work in it
      from now on: `cd` there once, and write files with their full path. If `git check-ignore -q .claude/worktrees/x`
-     failed in the project's folder, first add the line `.claude/worktrees/` to `info/exclude` in the folder that
-     `git rev-parse --git-common-dir` prints. If Windows says "Filename too long", do it again with
+     failed in the project's folder, first add the line `.claude/worktrees/` to the file that
+     `git rev-parse --git-path info/exclude` prints. If Windows says "Filename too long", do it again with
      `git -c core.longpaths=true`, also for the commands on that folder in your last message.
 
 Never commit to the main or the shared branch in this session, and never merge.
@@ -31,7 +30,7 @@ used. **Never overwrite:** a file that exists is read first, kept, and added to.
 
 | File | From | Mind |
 |---|---|---|
-| `.claude/corpo.json` | `templates/corpo.json` | `version`, `shared_branch` and `main_branch` always; other keys only when they differ from what `corpo config` calls a default: `remote` when it is not `origin`, `roles.<role>.model` for other models |
+| `.claude/corpo.json` | `templates/corpo.json` | `version`, `shared_branch` and `main_branch` always; other keys only when they differ from what `corpo config` calls a default: `remote` when it is not `origin`, `"push": false` if they chose that, `roles.<role>.model` for other models |
 | `CLAUDE.md` or `.claude/CLAUDE.md` | `templates/claude-section.md` | exactly the text of the proposal, put in as `claude-md.md` says |
 | `HANDOFF.md` | `templates/HANDOFF.md` | the goal and priorities in the user's words, dated; each area and what starts next. Only what is known. The dates are today's |
 | the history file | `templates/HISTORY.md` | only if agreed; the first handoff that needs it makes it otherwise |
@@ -39,7 +38,7 @@ used. **Never overwrite:** a file that exists is read first, kept, and added to.
 | `<prompts folder>/<topic>-plan.md`, one for each first plan | `templates/planner-brief.md` | the goal in the user's words, what the study found, what they alone know |
 | `.claude/rules/<part>.md` | `templates/rule.md` | the agreed lines, nothing more |
 | `.claude/settings.json` | | merge into what is there: read the file, add the two entries to `permissions.allow`, keep every other key and its order. For colleagues, if agreed: `"extraKnownMarketplaces": {"corpo-claude": {"source": {"source": "github", "repo": "dirty-schnitzel/corpo-claude"}}}` and `"enabledPlugins": {"corpo@corpo-claude": true}` |
-| `.gitignore` | | the line `.claude/worktrees/`, when worktrees are used and it is not ignored yet |
+| `.gitignore` | | the line `.claude/worktrees/`, unless it is ignored already. Also with `"worktrees": false`: sessions make a temporary folder there |
 
 **A file that the user keeps out of git is never committed.** It lies in the main folder, and git does not hold it;
 `corpo survey` calls it private. Did your branch bring a file of that name, the merge would overwrite an ignored one
@@ -54,7 +53,7 @@ without a word. So no `git add -f` for it, and its part goes elsewhere, as the p
 into the main folder and do not commit it: the `corpo` command finds it there from every worktree.
 
 ## 3. Check
-- `corpo config`: no fault, and the values that were agreed.
+- `corpo config`: no fault, and the values that were agreed. (WHOSE SETUP may still name a colleague until you commit.)
 - `corpo check --no-fetch`: no fault that this setup caused. What it names that was there before (a CLAUDE.md over the
   limit) is told to the user, not repaired.
 - `git diff --name-only --diff-filter=A <base>`, after `git add`, names the files that this branch adds: none may be
@@ -68,7 +67,7 @@ into the main folder and do not commit it: the `corpo` command finds it there fr
 Add the files by name, never `git add -A`. One commit, in the project's own style of message. When there is a remote
 and the user agreed: `git push -u <remote> <shared>` for a shared branch that you created, and
 `git push -u <remote> corpo-setup`. If a push is refused, say so and give the line to type; the setup is complete
-without it.
+without it. With `"push": false` push nothing, and leave the push lines out of the last message.
 
 ## 5. The last message
 On one screen, in plain words:

@@ -13,7 +13,7 @@ Look first: `git status --short --branch` (the branch and what is not committed)
 
 `corpo config` prints the settings: the shared branch, the folders, the limits. Run each `corpo` command plainly and
 on its own, because that form is allowed without a question; only when the shell answers that `corpo` is not found,
-use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. Two of its answers end this here:
+use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. Mind these answers:
 - **"This project is not set up":** nobody agreed to this plugin's git rules. Write no file, commit nothing, push
   nothing. Do steps 1 and 2, then put the text that HANDOFF.md would hold into your message
   (`corpo show templates/HANDOFF.md` prints its shape), offer to save it as a file where the user says, and name
@@ -21,6 +21,11 @@ use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
   plan's own file may still be committed there.)
 - **A line with FAULT:** the branches and folders it prints may be the wrong ones. Change nothing until it is
   corrected.
+- **WHOSE SETUP:** HANDOFF.md is somebody else's page. Do steps 1 and 2, then ask the question that the line holds, and
+  wait: before the answer write no file, commit nothing and make no folder. (Only a plan's own file on its side branch
+  may be written.) Recommend a setup of their own while that colleague still works here, because HANDOFF.md tells one
+  person's state. Do they work with this one, what others wrote in it stays.
+- **NO PUSH:** commit as below, and skip every push.
 
 ## Which kind of session is this?
 - **It works on a plan or an area** (`PLAN-*.md`, `AREA-*.md`): the state belongs into that file, not into HANDOFF.md,
@@ -66,12 +71,17 @@ characters (`limits` in the settings); if it grows past them, something in it be
    branch. **Uncommitted code on the main or shared branch, or on no branch at all** ("detached"): propose
    `git switch -c <name>`, which takes the files along, wait for the yes, and commit nothing before it. (Where
    CLAUDE.md says that code is committed there directly, that rule wins.) Without a remote there is no push: say so.
-6. **Tell the user** in at most ten lines of plain technical English: what is done, with its numbers; what comes next,
-   as which model and effort; what waits for them; the line to type in the new session; and **the folder and branch to
-   start it in,** because a session loads the HANDOFF.md of the branch that its folder is on. For a plan that is its
-   home folder, otherwise a folder on `<shared>`. If this folder is on another branch, give the lines that bring it
-   there (`git switch <shared>`, `git pull --ff-only <remote> <shared>`). Most steps need one line. A step that needs
-   more gets a file, `<prompts folder>/<name>.md`: the goal, what to read, the branch, what "done" means, what to
+6. **Tell the user** in at most ten lines of plain technical English: what is done, with its numbers; what comes next;
+   what waits for them; and **how to start the next session,** as lines to copy into a new terminal:
+
+       cd <the folder>
+       claude --model <model> --effort <effort> "/corpo:<role> <argument>"
+
+   The folder matters, because a session loads the HANDOFF.md of the branch that its folder is on: a plan's home folder
+   for its executor, otherwise the main folder, on `<shared>`. If it is on another branch, put the lines that bring it
+   there in between (`git switch <shared>`, `git pull --ff-only <remote> <shared>`). Model and effort are what the plan
+   names for the step, else those of `corpo config`. No role comes next: `claude` alone, and the sentence to type in it.
+   Most steps need one line. A step that needs more gets a file, `<prompts folder>/<name>.md`: the goal, what to read, the branch, what "done" means, what to
    leave alone. Such a file is deleted once its session is done.
 
 ## Do not

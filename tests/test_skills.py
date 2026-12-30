@@ -58,6 +58,14 @@ class Agreement(unittest.TestCase):
         values, own, errors = config.parse((helper.PLUGIN / "templates" / "corpo.json").read_text(encoding="utf-8"))
         self.assertEqual((errors, sorted(own)), ([], ["main_branch", "shared_branch", "version"]))
 
+    def test_what_a_skill_prints_in_one_command_fits_into_the_shells_answer(self):
+        """Claude Code cuts the output of a command at 30,000 characters and shows only its beginning."""
+        for path, text in TEXTS.items():
+            for names in re.findall(r"corpo show ((?:[\w.-]+/[\w./-]+ *)+)", text):
+                size = sum(len((helper.PLUGIN / name).read_text(encoding="utf-8")) + 60 for name in names.split()
+                           if (helper.PLUGIN / name).is_file())
+                self.assertLess(size, 25000, f"{path.name}: {names}")
+
     def test_every_file_and_command_that_a_text_names_exists(self):
         from corpo import COMMANDS
         known = set(show.files())

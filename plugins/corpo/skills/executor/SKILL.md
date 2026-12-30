@@ -56,7 +56,8 @@ in the plan.
 
 Run each `corpo` command plainly and on its own, because that form is allowed without a question; only when the shell
 answers that `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
-When `corpo config` prints a line with FAULT, change nothing until it is corrected. When it says "not set up", nobody
+When `corpo config` prints a line with FAULT, change nothing until it is corrected; with NO PUSH, commit and skip every
+push below. When it says "not set up", nobody
 agreed to this plugin's git rules: name `/corpo:init`, and unless "Decisions in force" says that sessions may commit
 and push on side branches, ask that once.
 

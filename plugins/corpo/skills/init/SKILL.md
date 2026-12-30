@@ -40,6 +40,8 @@ Start with `corpo config` and `git status --short --branch`. In these cases the 
 |---|---|
 | **No git repository, or no commit yet** | Plans live on branches, so git and a first commit are needed. Say so and offer to run `git init`, write a `.gitignore` that fits and commit what is there. Do it only on their yes, then go on. |
 | **An empty project** (a README at most) | There is nothing to study. Ask what will be built, by whom, and what comes first; propose the smallest setup and the brief for a first plan. |
+| **It prints UNSUPPORTED** | Pass that sentence on and stop: corpo does not work in this layout. |
+| **It prints WHOSE SETUP** | Ask the question that it holds, and wait. Work with theirs: as in the next row. One of their own: study, and propose a shared branch with another name (`choose.md`, "Several people"). If its base holds the colleague's files, `corpo.json`, the section and HANDOFF.md are written anew there. |
 | **`corpo config` finds the settings** | The project is set up: never set it up again. Run `corpo check --no-fetch`, show the settings that differ from the defaults and each fault in plain words, and ask what to repair or change. What they choose is written as in part 2, and only that. |
 | **It says that a colleague may have a setup** on a fetched branch | Study all the same, and ask in part 1c whose it is. Theirs: recommend a setup of the user's own beside it (a shared branch with another name), since two people cannot share one HANDOFF.md; joining it means `git switch <that branch>` and no setup. The user's own, from another computer: the same line, and nothing else is to do |
 | **It names a local branch with settings that has not been merged,** or there is a branch `corpo-setup` | A setup was begun. Compare it with its base (`git diff --stat <base>...corpo-setup`), say what is done and what is missing, and offer: finish it, or merge it as it is. Delete nothing. |
@@ -50,8 +52,8 @@ You want the facts that decide the setup, each with its evidence, not a tour of 
 
 **`corpo survey` first.** It prints in a second: size and folders, people and pace, the busy folders and files of the last
 six months before the last commit (`--months 24` looks further back, for a project that rests), work that was taken back,
-branches, the files for Claude and other agents, and where tests, builds and documents are written down. Do not count
-again what it counted. Then:
+branches, remotes, what runs at a commit, the files for Claude and other agents, and where tests, builds and documents
+are written down. Do not count again what it counted. Then:
 - **Read** the README, the contributing rules, the CI file that runs the tests, a roadmap or list of open work, and every
   file for Claude or other agents with what it imports by `@`. Their rules win over this plugin's.
 - **How its quality is seen:** the test command as those files write it, linters, benchmarks, any other command that
@@ -66,10 +68,11 @@ with `awk`, `sed`, `xargs` or a loop in it, and also before `git log --grep`; re
 sample; a question that needs many files goes to `corpo:sonnet-helper` (at most three, started together, each told to
 change nothing). What git last fetched may be old: say from when it is, if that matters.
 
-**Last, before you ask, load your guides in one command.** This turn may run `corpo` without a question; in later turns
+**Last, before you ask, load your guides in two commands.** This turn may run `corpo` without a question; in later turns
 Claude Code asks the user for each one, unless they allowed it.
 
-    corpo show skills/init/choose.md skills/init/claude-md.md skills/init/write.md templates/claude-section.md templates/corpo.json templates/HANDOFF.md templates/planner-brief.md templates/AREA.md templates/status-block-area.md templates/rule.md
+    corpo show skills/init/choose.md skills/init/claude-md.md skills/init/write.md
+    corpo show templates/claude-section.md templates/corpo.json templates/HANDOFF.md templates/planner-brief.md templates/AREA.md templates/status-block-area.md templates/rule.md
 
 - `choose.md`: which roles, areas and rules fit; how to deal with a team and with rules that the project already has.
 - `claude-md.md`: where the text goes in each kind of project. `templates/`: the shapes of what you will write.
@@ -86,7 +89,7 @@ be a possible answer. Then stop and wait. Leave out what `$ARGUMENTS` or the stu
    finished work of all sessions meets and which they merge into `main`, also in a small project: sessions commit without
    asking, and `main` then holds only what the user has looked at. When there is one like it: recommend that one, and ask
    whether sessions may push to it directly or a rule on the server forbids that. When others work here too: is this
-   setup for everybody, or only for this user?
+   setup for everybody, or only for this user? With two remotes: which one is the team's, and which one theirs (a fork)?
 4. **What can only one session use at a time?** A device, a staging server, a database, this machine during a speed
    measurement, the user's own time.
 5. **Which models does their account have?** (`/model` lists them.) Recommend Opus for every role, and Fable, which is
@@ -114,7 +117,10 @@ Work by `choose.md` and `claude-md.md`. Write **one** proposal, on one screen or
    folder or in one of its own, whether `dev` is created, whether you push; and the list of files. Name each file that
    git ignores here and that you would add all the same (`git add -f`), and each that the user keeps out of git
    (`corpo survey` calls them private): such a file is never committed. Say what goes where instead, as `write.md` has it.
-10. **What you noticed and leave alone,** only when it matters to them: one line each.
+10. **Who can read it,** when there is a remote: "HANDOFF.md, plans and areas, with your words in them, are pushed to
+   <its URL> from now on, without asking. Who can read that?" The other way is `"push": false`: commit, never push.
+11. **Commit hooks,** when the survey names one: they run, and the Git lines say when a session waits with its commit.
+12. **What you noticed and leave alone,** only when it matters to them: one line each.
 
 End with the question for their OK, and say that they can change any line. Write nothing yet. If they change something,
 show the lines that change, not the whole proposal again. Only a clear yes to the proposal starts part 2; an answer to a

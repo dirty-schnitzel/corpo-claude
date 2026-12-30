@@ -53,7 +53,7 @@ Run `corpo config`, `corpo gather --no-fetch` and `corpo check --no-fetch`. Then
 |---|---|
 | which command or session, who does what, whether something is a plan or a small change, small projects | `docs/roles.md` |
 | a file, a limit, a setting in `corpo.json`, a git rule, where something belongs | `docs/files.md` |
-| something wrong, missing, stuck or refused; two sessions or managers in each other's way; the offer at the start; updating, uninstalling, teams | `docs/troubleshooting.md` |
+| something wrong, missing, stuck or refused; two sessions or managers in each other's way; the offer at the start; updating, uninstalling, teams, forks, who can read the files | `docs/troubleshooting.md` |
 | why it is so, what it costs, whether it is worth it here | `docs/why.md` |
 | what a good plan, area, round or report looks like | `docs/example/README.md`, then the one file that it names |
 | exactly how a role does something | `skills/<role>/SKILL.md`; for a manager also `skills/manager/plan.md` or `area.md` |

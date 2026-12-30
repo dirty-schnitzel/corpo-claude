@@ -24,7 +24,7 @@ sentence or nothing, propose a topic and say so.
    **It says "not set up":** nobody agreed to this plugin's git rules. Say that `/corpo:init` sets the project up, and
    ask, once and before you commit anything, which branch is the base and whether sessions may commit and push on side
    branches. Write the answer into the plan's "Decisions in force". Commit nothing to the base itself.
-   **A line with FAULT:** change nothing until it is corrected.
+   **A line with FAULT:** change nothing until it is corrected. **NO PUSH:** commit, and skip every push below.
 2. `corpo gather` prints every worktree, plan and area (an area is a part of the project that never ends, with an
    `AREA-<topic>.md` of its own). Look for a plan or branch of this topic: if there is one, ask the user whether to go
    on with it, and create nothing. Look for plans and areas that work on the same code: read their status block and
@@ -50,14 +50,14 @@ settled as the brief (`corpo show templates/planner-brief.md` prints its shape).
 
 ## 3. Give the plan its home
 The home is the branch that holds the live copy of the plan and on which its steps are built. Its `<base>` is the newest
-shared branch: `git fetch <remote>`, then `<remote>/<shared branch>`; the local branch when there is no remote or it does
-not have the branch; the main branch when no shared branch exists yet (say so). Commits of the local shared branch that
+shared branch: `git fetch <remote>`, then `<remote>/<shared branch>`; the local branch with NO PUSH, without a remote or
+when it does not have the branch; the main branch when no shared branch exists yet (say so). Commits of the local shared branch that
 are not pushed are missing in the plan's branch: name them to the user. Commit nothing on the main branch.
 - **Worktrees on** (a worktree is a second folder with its own branch of the same repository, so that sessions do not
-  disturb each other), with the path of the project's main folder, which is the first line of `git worktree list`:
+  disturb each other), with the main folder that `corpo config` prints:
   `git worktree add --no-track -b <topic> "<main folder>/.claude/worktrees/<topic>" <base>`. Without `--no-track` a plain push could
   go to the shared branch. If `git check-ignore -q .claude/worktrees/x` fails, add the line `.claude/worktrees/` to
-  the file `info/exclude` in the folder that `git rev-parse --git-common-dir` prints. Work in that folder from now on,
+  the file that `git rev-parse --git-path info/exclude` prints. Work in that folder from now on,
   by its path.
 - **Worktrees off:** `git switch --no-track -c <topic> <base>` in the one folder. If it has uncommitted files, ask
   first.

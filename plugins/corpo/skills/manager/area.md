@@ -27,8 +27,8 @@ the user what is missing and run the measure once, as "Opening an area" below sa
 An area outlives every branch, so its live copy is normally on the shared branch, and you change it there. That is a
 folder which everybody uses: `corpo show skills/handoff/shared-branch.md` prints which folder to work in (the main
 checkout only when it is on the shared branch and clean, else a temporary worktree), and what to do when somebody
-pushed before you. `<main folder>` below is the first line of `git worktree list`, and `<newest>` is
-`<remote>/<shared>` after a fetch, or `<shared>` when there is no remote or it does not have the branch. Do all edits
+pushed before you. `<main folder>` below is what `corpo config` prints as that, and `<newest>` is `<remote>/<shared>`
+after a fetch, or `<shared>` with NO PUSH, without a remote, or when it does not have the branch. Do all edits
 of one message in one commit. Only the area file, its log folder and a brief for a planner go to the shared branch
 this way, never the project's code. If the main checkout is behind the remote, read the file with
 `git show <newest>:AREA-<topic>.md`.

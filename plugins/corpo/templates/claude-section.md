@@ -15,6 +15,18 @@ For a branch of the user's own in a team's repository, the first Git line is thi
   the code commits alone (`git cherry-pick`). When `<main>` has moved, it is merged into `<shared>`.
 ```
 
+Add one of these lines to the Git lines where it holds, with the names filled in:
+
+```
+- `<remote>` is a fork; the team works in `<team's remote>`. New work builds on `<team's remote>/<main>`: fetch it and merge
+  it into `<shared>` before a plan starts. A pull request starts from it and goes to it.
+- Commits run hooks here (<which>), which may move uncommitted files aside for a moment. Where another session has
+  uncommitted files in the folder, wait with the commit. Never `--no-verify`.
+- Commit, but push nothing: `"push"` is false in `.claude/corpo.json`.
+```
+
+In the last case also drop "and push" from the line on side branches.
+
 With only the handoff in use, the first paragraph, one line on `/corpo:handoff`, the Git lines and the import remain.
 In `.claude/CLAUDE.md` the last line is `@../HANDOFF.md`. Without a remote, leave out `<remote>/`.
 

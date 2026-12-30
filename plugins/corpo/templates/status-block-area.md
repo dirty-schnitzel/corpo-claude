@@ -27,6 +27,8 @@ field names and their order stay exactly as they are. Copy what is inside the co
   "nothing" and "nobody" are written out, because an empty field looks like a forgotten one.
 - The block stays under 2,000 characters (`limits.status_block_chars`). It says where things stand; the file below it
   says why.
+- The block explains itself: the director reads nothing else of the file. A label from below it (`row 3`, "the second
+  decision") is written out in a few words.
 - It is rewritten in place, never extended with dated lines, whenever one of its lines stops being true.
 
 ## The fields that need care

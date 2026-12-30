@@ -30,6 +30,7 @@ question; only when the shell answers that `corpo` is not found, use `python3 "$
   need, say so in the report: the repair is a better block, not a director that reads plans. One fact that decides
   something goes to the agent `corpo:sonnet-helper`, or through the user to that plan's manager.
 - **A fault in `.claude/corpo.json`:** report, name it first, and write nothing: the shared branch may be the wrong one.
+- **WHOSE SETUP:** report, end with the question that this line holds, and write nothing before the answer.
 - **Nothing to show:** if the project is not set up, say in one line that `/corpo:init` does that, and report what the
   output shows all the same. If there is no plan, say so, and that `/corpo:planner <topic>` starts one.
 

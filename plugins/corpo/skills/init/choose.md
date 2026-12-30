@@ -57,6 +57,10 @@ request; say that this is slow.
 **Everything is committed to `main` directly and the user wants it to stay so:** then `shared_branch` and `main_branch`
 are both `main`, and the section says that sessions commit documents there, and code too if they say so.
 
+**A fork** (one remote is the user's, the other the team's): `remote` is the one that sessions push to, the user's own. The
+shared branch lives there, as for "this user only" below, and the section's Git lines say which branch of the team's
+remote plans build on and pull requests go to; `templates/claude-section.md` has the line.
+
 ## Several people in one repository
 HANDOFF.md tells the state of one person's sessions. Several people sharing one is not supported yet, so ask who the
 setup is for:

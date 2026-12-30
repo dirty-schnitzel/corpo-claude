@@ -28,6 +28,8 @@ what waits is written into the file when it happens, not at the end.
   whether sessions may commit and push on side branches, and on which base; if that is not there, ask once and write
   it down.
 - **A line with FAULT:** change nothing until it is corrected, because a branch or folder may be the wrong one.
+- **WHOSE SETUP:** ask the question that it holds before you first commit to the shared branch, and wait for the answer.
+- **NO PUSH, or no remote:** skip "push" here and everywhere below. Say so once.
 
 ## Start
 1. **Find the live copy.** The block's **Home** line names the branch and folder that hold it; `corpo gather` prints
@@ -57,8 +59,11 @@ It is the first thing under the title, in exactly the shape that `corpo show tem
 - **Commit it at once, the file alone:** `git -C <home folder> commit -m "<subject>" -- <the file>`, then
   `git push <remote> <branch>`. An executor may have uncommitted work in the same folder: never `git add -A` there.
   Read the file again before each edit; the executor writes its report into it. (An area's file is normally on the
-  shared branch, where area.md says how it is changed.) Without a remote, "push" is skipped here and everywhere below:
-  say so once.
+  shared branch, where area.md says how it is changed.)
+- **Unless commits run hooks here** (CLAUDE.md says so, or there is a `.pre-commit-config.yaml` or `.husky/`) **and
+  somebody else's files are uncommitted in that folder.** Such a hook may move those files aside while it works, and an
+  edit made in these seconds is lost. Then write the block and do not commit it: the director reads it from the folder.
+  Commit when those files are committed or their session has stopped. Never `--no-verify`.
 - **HANDOFF.md is not yours.** The director writes its rows from the blocks. What another plan or area must know goes
   on your "Touches" or "Blocked by" line. (If the project works without a director, `roles.director.use` false, do
   write your own row, the way `corpo show skills/handoff/shared-branch.md` prints.)
