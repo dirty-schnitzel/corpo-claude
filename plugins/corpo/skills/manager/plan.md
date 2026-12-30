@@ -74,7 +74,8 @@ a plan that keeps every report becomes too long to read, and what binds later st
 ## When the last step is closed
 1. The block: DONE and the date, Now "closed", Running "nobody", Next what remains outside the plan. Say in "Decisions
    in force" where the leftovers went: an area that owns this code (tell the user to give them to its manager), or
-   HANDOFF.md's open items.
+   HANDOFF.md's open items. You add them there yourself, the only time you write in that file;
+   `corpo show skills/handoff/shared-branch.md` prints how.
 2. Tell the user what to merge: the home branch into the shared branch. The user merges, or tells you to; nobody
    commits to the main branch.
 3. After the merge, on the user's word: the Home line in the shared branch's copy names the shared branch, since the

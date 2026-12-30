@@ -34,7 +34,8 @@ Then read "Decisions in force", "Stop rules", and the whole section of your step
 read the plan whole;** search it when the step points somewhere. What the decisions in force say wins over older text
 in the plan. If the branch has a remote copy, `git pull --ff-only` first.
 
-If `corpo` is not found by the shell, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
+Run each `corpo` command plainly and on its own, because that form is allowed without a question; only when the shell
+answers that `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
 
 Tell the user in two or three lines what you will build and which gate rows need them (a device, a judgement by eye).
 Say that `/goal <condition>` keeps this session working until the condition holds, and give the step's goal line if

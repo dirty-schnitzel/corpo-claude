@@ -18,7 +18,8 @@ sentence or nothing, propose a topic and say so.
 
 ## 1. Look at what is there
 1. `corpo config` prints the project's settings: the shared branch (where finished work of all plans meets), whether
-   worktrees are on, the folders, the model and effort of each role. If the shell does not find `corpo`, use
+   worktrees are on, the folders, the model and effort of each role. Run each `corpo` command plainly and on its own,
+   because that form is allowed without a question; only when the shell answers that `corpo` is not found, use
    `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. If the project is not set up, say in
    one line that `/corpo:init` does that, and go on with the defaults.
 2. `corpo gather` prints every worktree, plan and area (an area is a part of the project that never ends, with an
@@ -84,8 +85,9 @@ text in angle brackets and any section that would be empty.
   nothing that a later step replaces.
 - **Gates:** each row says what is measured, on what data, with which command, and the limit. Somebody who doubts the
   result must be able to run it and read the same number. Run the command on today's code before you write the limit
-  down, so that you know that it works and where the number starts. "Works well" is no gate; where only the user can
-  judge, the row says what they will look at and what counts as a yes.
+  down, so that you know that it works and where the number starts. When a number moves from run to run, the row says
+  how many runs are made and which value counts, and the limit leaves room for the spread you measured. "Works well"
+  is no gate; where only the user can judge, the row says what they will look at and what counts as a yes.
 - **Stop rules:** the template's, and what this plan could damage.
 - **One prompt per step,** with what the executor cannot know from the step's text. The general rules are in the
   executor skill.

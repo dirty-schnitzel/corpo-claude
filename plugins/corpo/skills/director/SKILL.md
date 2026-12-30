@@ -19,8 +19,9 @@ no plan's detail and do none of their work.
 Run `corpo gather` and read its whole output: for every worktree (a folder with a branch of this repository) the git
 facts, for every plan and area the status block from its home branch, and the files that a plan and an area both work
 on. Then `corpo check --no-fetch`: known faults, each with its fix and who makes it. `corpo config` prints the names
-and limits used below. If the shell does not find `corpo`, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or
-`python`) in its place.
+and limits used below. Run each `corpo` command plainly and on its own, because that form is allowed without a
+question; only when the shell answers that `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"`
+(or `python`) in its place.
 
 - **HANDOFF.md** is the page with the project's present state, and the copy in your context is that of the folder you
   were started in. If the output says that it differs from the shared branch's, read the one it names, and say in the

@@ -20,9 +20,10 @@ what waits is written into the file when it happens, not at the end.
 ## Read first
 - For a `PLAN-*.md` run `corpo show skills/manager/plan.md`, for an `AREA-*.md` run
   `corpo show skills/manager/area.md`: it prints what is specific to your file, and it is half of your instructions.
-- The settings: `corpo config` (branches, folders, limits, the model and effort of each role). If the shell does not
-  find `corpo`, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. If the project is not
-  set up, say in one line that `/corpo:init` does that, and go on with the defaults.
+- The settings: `corpo config` (branches, folders, limits, the model and effort of each role). Run each `corpo`
+  command plainly and on its own, because that form is allowed without a question; only when the shell answers that
+  `corpo` is not found, use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place. If the
+  project is not set up, say in one line that `/corpo:init` does that, and go on with the defaults.
 
 ## Start
 1. **Find the live copy.** The block's **Home** line names the branch and folder that hold it; `corpo gather` prints

@@ -13,7 +13,8 @@ The user's note for this handoff (may be empty): $ARGUMENTS
 - Branch and changes: !`git status --short --branch 2>&1 | head -25 || true`
 - Last commits: !`git log -5 --format="%h %ad %<(72,trunc)%s" --date=format:%m-%d 2>&1 || true`
 
-`corpo config` prints the settings: the shared branch, the folders, the limits. If the shell does not find `corpo`,
+`corpo config` prints the settings: the shared branch, the folders, the limits. Run each `corpo` command plainly and
+on its own, because that form is allowed without a question; only when the shell answers that `corpo` is not found,
 use `python3 "${CLAUDE_PLUGIN_ROOT}/tools/corpo.py"` (or `python`) in its place.
 
 ## Which kind of session is this?
