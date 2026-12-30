@@ -1,0 +1,12 @@
+{
+  "name": "corpo",
+  "version": "0.1.0",
+  "description": "Planner, manager, executor and director sessions that share their state through plan files in the repository.",
+  "author": {
+    "name": "dirty-schnitzel"
+  },
+  "homepage": "https://github.com/dirty-schnitzel/corpo-claude",
+  "repository": "https://github.com/dirty-schnitzel/corpo-claude",
+  "license": "Apache-2.0",
+  "keywords": ["workflow", "planning", "sessions", "worktrees"]
+}

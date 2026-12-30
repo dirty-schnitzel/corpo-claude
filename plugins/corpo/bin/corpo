@@ -1,0 +1,43 @@
+#!/bin/sh
+# Starts the corpo tools (tools/corpo.py) with the first Python 3.9 or newer that really runs.
+# A candidate is tried, not only looked up: on Windows "python3" is often a Microsoft Store placeholder that
+# prints a message and fails. Arguments, standard input and the exit code pass through; 3 means "no Python".
+
+self=$0
+while [ -L "$self" ]; do                      # installed as a symbolic link: find the real folder
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=${self%[/\\]*}/$link ;;
+  esac
+done
+case $self in
+  *[/\\]*) here=${self%[/\\]*} ;;            # Windows programs start this with backslashes
+  *) here=. ;;
+esac
+tool=$here/../tools/corpo.py
+
+probe='import sys; sys.exit(sys.version_info < (3, 9))'
+
+works() {
+  command -v "$1" >/dev/null 2>&1 || return 1
+  "$@" -c "$probe" </dev/null >/dev/null 2>&1
+}
+
+if [ "${OS:-}" = Windows_NT ]; then
+  PYTHON_MANAGER_AUTOMATIC_INSTALL=false      # "py" must not download a Python just because it was asked
+  export PYTHON_MANAGER_AUTOMATIC_INSTALL
+  works python && exec python "$tool" "$@"
+  works py -3 && exec py -3 "$tool" "$@"
+  works python3 && exec python3 "$tool" "$@"
+else
+  # Without Apple's command line tools, /usr/bin/python3 on macOS only opens an install dialog.
+  if [ "$(command -v python3)" != /usr/bin/python3 ] || [ ! -x /usr/bin/xcode-select ] \
+      || /usr/bin/xcode-select -p >/dev/null 2>&1; then
+    works python3 && exec python3 "$tool" "$@"
+  fi
+  works python && exec python "$tool" "$@"
+fi
+
+echo "corpo needs Python 3.9 or newer and found none: install it from https://www.python.org/downloads/ and open a new terminal." >&2
+exit 3

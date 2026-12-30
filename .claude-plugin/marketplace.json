@@ -1,0 +1,14 @@
+{
+  "name": "corpo-claude",
+  "description": "A way of working with several Claude Code sessions at once, each with one role, whose state lives in files.",
+  "owner": {
+    "name": "dirty-schnitzel"
+  },
+  "plugins": [
+    {
+      "name": "corpo",
+      "source": "./plugins/corpo",
+      "description": "Planner, manager, executor and director sessions that share their state through plan files in the repository."
+    }
+  ]
+}
